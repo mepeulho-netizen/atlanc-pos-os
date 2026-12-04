@@ -120,6 +120,9 @@ tr.dz{cursor:pointer}
 tr.dz:hover td{background:#f7f9fd}
 tr.dz.sel td{background:#eef4ff}
 td.hl,th.hl{background:#f4f8ff}
+table.dz-table th,table.dz-table td{padding:11px 9px}
+table.dz-table td{font-size:.93rem}
+table.dz-table th{font-size:.78rem}
 tr.dz:hover td.hl{background:#eef4ff}
 tr.dz.sel td.hl{background:#e6efff}
 .core{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
@@ -664,7 +667,7 @@ function designerTable(list, full){
     ['aov','객단가'],['goods_share','점판%'],['high_share','펌%'],['d20_share','20%할인%'],['trend','3M 성장']
   ];
   const HL = {new_cust:1, churn_cnt:1, ret_cust_rate:1, conv90:1};
-  let h = '<div class="card" style="padding:4px 8px;overflow:auto"><table><thead><tr>';
+  let h = '<div class="card" style="padding:4px 8px;overflow:auto"><table class="dz-table"><thead><tr>';
   h += '<th class="l" data-sort="revenue">디자이너</th>';
   cols.forEach(([k,l])=>h += `<th class="${HL[k]?'hl':''}" data-sort="${k}" title="${k==='new_cust'?'이 기간에 지점에 처음 온 고객':(k==='churn_cnt'?'기준일 2026-12-04 · 마지막 방문 후 90일 이상 미방문 (기간 무관 스냅샷)':(k==='ret_cust_rate'?'기간 고유고객 중 기존 고객 비중':(k==='conv90'?'신규(첫 방문) 고객 코호트 중 90일 내 재방문':'')))}">${l}${S.sortKey===k?(S.sortDir<0?' ↓':' ↑'):''}</th>`);
   h += '<th style="cursor:default">상태</th></tr></thead><tbody>';
