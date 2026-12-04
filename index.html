@@ -482,7 +482,7 @@ function viewDash(){
   const pv = totals()[prevId] || {};
   const m3 = totals()['m3'] || {};
   let h = '<div class="grid g5">';
-  h += kpi('총 실매출', won(c.paid) , `${nf(c.paid)}원 · 시술+점판+정액권 판매`, 'var(--ink)');
+  h += kpi('총 실매출', won(c.paid) , `${nf(c.paid)}원 · 수납 기준`, 'var(--ink)');
   h += kpi('시술 매출', won(c.svc), `점판 ${won(c.goods)} · 정액 사용 ${won(c.prep)}`);
   h += kpi('고유 고객', nf(c.customers) + '<small>명</small>', `방문 ${nf(c.visits)}회 · 재방문 ${nf(c.ret_visits)}회`);
   h += kpi('평균 객단가', won(c.aov), `시술 객단가 ${won(c.aov_svc)}`);
@@ -670,7 +670,7 @@ function viewReport(){
 
   let h = `<div class="sec-h"><h2 style="font-size:1.55rem">${d.name} <span class="muted" style="font-weight:600;font-size:1rem">${bname} · ${perLabel(S.period)}</span></h2>
     <span class="cap no-print"><select id="dzPick" style="padding:10px 14px;border-radius:11px;border:1px solid var(--line);background:#fff;font-weight:700">
-    ${designers().filter(x=>!bid || x.branch===bid).map(x=>`<option value="${dkey(x)}" ${dkey(x)===dkey(d)?'selected':''}>${x.name}${x.branchName?' · '+x.branchName:''}</option>`).join('')}
+    ${designers().filter(x=>(!bid || x.branch===bid) && ((x.totals.all||{}).visits||0)>=20).map(x=>`<option value="${dkey(x)}" ${dkey(x)===dkey(d)?'selected':''}>${x.name}${x.branchName?' · '+x.branchName:''}</option>`).join('')}
     </select></span></div>`;
 
   h += '<div class="report">';
@@ -687,7 +687,7 @@ function viewReport(){
       <div><div class="pos-track"><div class="fill" style="width:${Math.min(100, v/max*100)}%;background:${color}"></div>
       <div class="avg" style="left:${Math.min(98, a/max*100)}%"></div></div>
       <div class="pos-legend"><span><i style="background:${color}"></i>${d.name}</span><span><i style="background:var(--navy);width:4px"></i>지점 평균 ${as}</span></div></div>
-      <div class="val" style="color:${color}">${vs}<div class="tiny muted" style="font-weight:600">${higherBetter? (v>=a?'평균 +': '평균 −') : (v<=a?'평균 −':'평균 +')}${unit==='won'? man(Math.abs(v-a))+'만' : Math.abs(v-a).toFixed(1)+'%p'}</div></div></div>`;
+      <div class="val" style="color:${color}">${vs}<div class="tiny muted" style="font-weight:600">${(unit==='won' && Math.abs(v-a)<20000) ? '평균과 거의 같음' : (higherBetter? (v>=a?'평균 +': '평균 −') : (v<=a?'평균 −':'평균 +')) + (unit==='won'? man(Math.abs(v-a))+'만' : Math.abs(v-a).toFixed(1)+'%p')}</div></div></div>`;
   });
   h += `<div style="margin-top:16px" class="note">실매출 ${won(m.paid)} · 매출 비중 ${(d.share_of_branch||0).toFixed(1)}% · 접객 ${nf(m.visits)}회 · 고유 고객 ${nf(m.customers)}명 · 재방 주기 <b>${m.gap?m.gap.toFixed(0)+'일':'—'}</b> (평균 ${avg.gap?avg.gap.toFixed(0)+'일':'—'})${tr!=null?` · 최근 3개월 성장 ${deltaChip(tr)}`:''}</div>`;
   h += '</div>';
@@ -719,11 +719,11 @@ function viewReport(){
   }
   // 재방 주기
   if (m.gap && avg.gap && m.gap > avg.gap + 1){
-    const g = m.gap, ag = avg.gap, cs = m.customers;
-    const perYearNow = 365/g, perYearTgt = 365/(g-3);
-    const add = cs * (perYearTgt - perYearNow) * aov / 12;
-    sims.push(['재방 주기 3일 단축', add,
-      `현재 재방 주기 <b>${g.toFixed(0)}일</b> (지점 평균 ${ag.toFixed(0)}일) · 고객 ${nf(cs)}명 기준<br>주기가 3일 짧아지면 연 방문 +${((perYearTgt-perYearNow)*cs).toFixed(0)}회 → <b>월 +${man(add)}만원</b> (객단가 ${won(aov)} 가정)`]);
+    const g = m.gap, ag = Math.max(avg.gap, g-7), cs = m.ret_cust || 0;
+    const gain = (365/ag - 365/g);              // 고객 1명당 연 추가 방문
+    const add = cs * gain * 0.3 * aov / 12;      // 재방 고객 중 30%만 실현 가정
+    sims.push(['재방 주기를 지점 평균(' + ag.toFixed(0) + '일)까지 단축', add,
+      `현재 재방 주기 <b>${g.toFixed(0)}일</b> · 재방 고객 ${nf(cs)}명<br>지점 평균 ${ag.toFixed(0)}일까지 당기면 연 방문 +${Math.round(cs*gain*0.3)}회(실현율 30% 가정) → <b>월 +${man(add)}만원</b>`]);
   }
   // 컷 의존
   if ((m.cut_share||0) > (avg.cut_share||0) && m.avg_pum > m.avg_cut){
