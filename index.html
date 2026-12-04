@@ -550,21 +550,32 @@ function sortVal(d){
 function autoInsights(){
   const out=[];
   const c=cur();
-  const ds = designers().filter(d=>{const m=d.totals[S.period]; return m && m.visits>=50 && m.customers>=25;});
-  if (!ds.length) return out;
+  const pool=[];
+  Object.keys(DATA.branches).forEach(bid=>{
+    if (S.branch!=='all' && S.branch!==bid) return;
+    DATA.branches[bid].designers.forEach(d=>{
+      const m=d.totals[S.period];
+      if(!m || m.visits<50 || m.customers<25) return;
+      const avg = DATA.branches[bid].totals[S.period];
+      pool.push({d, m, avg, bid});
+    });
+  });
+  if (!pool.length) return out;
+  const bname = x => DATA.branches[x.bid].short;
   // 1. 점판
-  const lowGoods = ds.slice().sort((a,b)=>(a.totals[S.period].goods_share||0)-(b.totals[S.period].goods_share||0))[0];
-  out.push({color:'#b45309', html:`<b>점판(제품) 비중</b>이 가장 낮은 디자이너는 <b>${lowGoods.name}</b> (${(lowGoods.totals[S.period].goods_share||0).toFixed(1)}%, ${branchName(S.branch)} 평균 ${(c.goods_share||0).toFixed(1)}%). 지점 평균까지 올리면 월 <b>+${man(goodsUplift(lowGoods, c))}만원</b> 규모입니다.`});
+  const lowGoods = pool.slice().sort((a,b)=>(a.m.goods_share||0)-(b.m.goods_share||0))[0];
+  out.push({color:'#b45309', html:`<b>점판(제품) 비중</b>이 가장 낮은 디자이너는 <b>${lowGoods.d.name}</b> ${bname(lowGoods)} (${(lowGoods.m.goods_share||0).toFixed(1)}%, 지점 평균 ${(lowGoods.avg.goods_share||0).toFixed(1)}%). 지점 평균까지 올리면 월 <b>+${man(goodsUplift(lowGoods.d, lowGoods.avg))}만원</b> 규모입니다.`});
   // 2. 재방
-  const lowRet = ds.slice().sort((a,b)=>(a.totals[S.period].ret_rate||0)-(b.totals[S.period].ret_rate||0))[0];
-  out.push({color:'#d92d20', html:`<b>실제 재방문율</b>이 가장 낮은 디자이너는 <b>${lowRet.name}</b> (${(lowRet.totals[S.period].ret_rate||0).toFixed(1)}%, 평균 ${(c.ret_rate||0).toFixed(1)}%). 60일 재방 전환율도 ${(lowRet.totals[S.period].conv60&&lowRet.totals[S.period].conv60.rate||0).toFixed(0)}% 수준입니다.`});
+  const lowRet = pool.slice().sort((a,b)=>(a.m.ret_rate||0)-(b.m.ret_rate||0))[0];
+  out.push({color:'#d92d20', html:`<b>실제 재방문율</b>이 가장 낮은 디자이너는 <b>${lowRet.d.name}</b> ${bname(lowRet)} (${(lowRet.m.ret_rate||0).toFixed(1)}%, 지점 평균 ${(lowRet.avg.ret_rate||0).toFixed(1)}%). 60일 재방 전환율은 ${(lowRet.m.conv60&&lowRet.m.conv60.rate||0).toFixed(0)}%입니다.`});
   // 3. 할인
-  const highDisc = ds.slice().sort((a,b)=>(b.totals[S.period].d20_share||0)-(a.totals[S.period].d20_share||0))[0];
-  if ((highDisc.totals[S.period].d20_share||0) > (c.d20_share||0)+2)
-    out.push({color:'#6d28d9', html:`<b>20% 할인 비중</b>이 지점 평균보다 높은 디자이너는 <b>${highDisc.name}</b> (${(highDisc.totals[S.period].d20_share||0).toFixed(1)}% vs 평균 ${(c.d20_share||0).toFixed(1)}%). 할인 없이 같은 매출을 유지하는 것이 다음 분기 핵심 과제입니다.`});
-  // 4. 성장
-  const grow = ds.slice().sort((a,b)=>(trendOf(b)||0)-(trendOf(a)||0))[0];
-  out.push({color:'#0a8f5b', html:`최근 3개월 매출 성장률 1위는 <b>${grow.name}</b> (${deltaChip(trendOf(grow))}, 2026-06~08 → 09~11). 성장 요인(재방·펌 비중)을 다른 디자이너에게 옮길 후보입니다.`});
+  const highDisc = pool.slice().sort((a,b)=>(b.m.d20_share||0)-(a.m.d20_share||0))[0];
+  if ((highDisc.m.d20_share||0) > (highDisc.avg.d20_share||0)+2)
+    out.push({color:'#6d28d9', html:`<b>20% 할인 비중</b>이 지점 평균보다 높은 디자이너는 <b>${highDisc.d.name}</b> ${bname(highDisc)} (${(highDisc.m.d20_share||0).toFixed(1)}% vs 평균 ${(highDisc.avg.d20_share||0).toFixed(1)}%). 할인 없이 같은 매출을 유지하는 것이 다음 분기 핵심 과제입니다.`});
+  // 4. 성장 (월 300만원 이상만)
+  const big = pool.filter(x=> (x.m.paid/(x.m.months||1)) >= 3000000);
+  const grow = (big.length?big:pool).slice().sort((a,b)=>(trendOf(b.d)||0)-(trendOf(a.d)||0))[0];
+  out.push({color:'#0a8f5b', html:`최근 3개월 매출 성장률 1위는 <b>${grow.d.name}</b> ${bname(grow)} (${deltaChip(trendOf(grow.d))}, 2026-06~08 → 09~11). 성장 요인(재방·펌 비중)을 다른 디자이너에게 옮길 후보입니다.`});
   return out;
 }
 function goodsUplift(d, c){
