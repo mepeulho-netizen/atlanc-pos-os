@@ -556,6 +556,7 @@ function autoInsights(){
     DATA.branches[bid].designers.forEach(d=>{
       const m=d.totals[S.period];
       if(!m || m.visits<50 || m.customers<25) return;
+      if(S.period==='all' && (m.months||0) < 6) return;
       const avg = DATA.branches[bid].totals[S.period];
       pool.push({d, m, avg, bid});
     });
