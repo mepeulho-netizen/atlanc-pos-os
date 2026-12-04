@@ -525,7 +525,7 @@ function viewDash(){
       <td class="num">${won(t.aov)}</td>
       <td class="num">${nf(t.customers)}</td>
       <td class="num" title="단골 방문 비중 ${(t.ret_rate||0).toFixed(1)}%"><b>${(t.ret_cust_rate||0).toFixed(1)}%</b> <span class="tiny muted">${nf(t.ret_cust)}/${nf(t.customers)}</span></td>
-      <td class="num">${conv90Fmt(t,1)} <span class="tiny muted">${conv90Of(t).eligible?nf(conv90Of(t).returned)+'/'+nf(conv90Of(t).eligible):'—'}</span></td>
+      <td class="num">${conv90Of(t).eligible?conv90Fmt(t,1)+' <span class="tiny muted">'+nf(conv90Of(t).returned)+'/'+nf(conv90Of(t).eligible)+'</span>':'<span class="muted" title="개점 직후라 90일 경과 고객 없음">—</span>'}</td>
       <td class="num">${(t.goods_share||0).toFixed(1)}%</td>
       <td class="num">${(t.high_share||0).toFixed(1)}%</td>
       <td class="num">${(t.d20_share||0).toFixed(1)}%</td>
