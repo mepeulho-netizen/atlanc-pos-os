@@ -755,7 +755,7 @@ function viewReport(){
     </select></span></div>
   <div class="tiny muted" style="margin:-8px 0 12px">디자이너 실적: 시술+점판 매출 (정액권 사용 포함) · 정액권 신규 판매 제외 · 지점 KPI는 수납 기준(정액권 판매 포함)</div>`;
 
-  // 3+1대 지표 요약
+  // 3대 지표 + 전환율 요약
   const bAgeD = DATA.branches[bid] ? bAge(DATA.branches[bid]) : 0;
   h += `<div class="grid g4" style="margin-bottom:16px">
     ${kpi('신규고객', nf(m.new_cust)+'<small>명</small>', `${perLabel(S.period)} 새로 온 고객 · 고유 고객의 <b>${(m.new_cust_rate||0).toFixed(1)}%</b>`, 'var(--blue)')}
@@ -914,7 +914,7 @@ function viewGuide(){
     <li>지점별 자료 범위: ${Object.keys(DATA.branches).map(k=>`${BN[k]} ${DATA.branches[k].from_}~${DATA.branches[k].to}`).join(' · ')}</li>
     <li>지점별 규모(전체 기간): ${Object.keys(DATA.branches).map(k=>`${BN[k]} ${won(DATA.branches[k].totals.all.paid)}·${nf(DATA.branches[k].totals.all.visits)}접객`).join(' · ')}</li>
   </ul>
-  <h3>2. 3+1대 지표 (v3.5)</h3>
+  <h3>2. 3대 지표와 신규→고정 전환율 (v3.5)</h3>
   <div class="note" style="margin-bottom:14px">
     <div style="font-size:1.05rem;font-weight:800;margin-bottom:8px">1) 신규고객</div>
     해당 기간 고유고객 중 <b>신규 고객 수</b>. 판정: 그 고객의 1년 데이터상 <b>첫 방문일이 해당 기간 안</b>이고, 첫 방문의 POS 방문구분이 <b>재방·대체가 아니며</b>, 그 기간 지점 방문이 <b>1회</b>인 고객. <b>신규고객 + 고정고객 = 고유고객</b>으로 맞춥니다. (지점 기준 — 다른 디자이너에게 갔어도 지점에 처음 왔으면 신규)
