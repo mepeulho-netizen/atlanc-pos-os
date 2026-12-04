@@ -784,9 +784,10 @@ function viewReport(){
       <div class="pc-item"><div class="k">점판 비중 (평균 ${(avg.goods_share||0).toFixed(1)}%)</div><div class="v">${(m.goods_share||0).toFixed(1)}%</div></div>
       <div class="pc-item"><div class="k">60일 재방 전환 / 재방 주기</div><div class="v">${m.conv60&&m.conv60.eligible?m.conv60.rate.toFixed(0)+'%':'—'} / ${m.gap?m.gap.toFixed(0)+'일':'—'}</div></div>
     </div>
-    <div style="font-weight:800;margin-top:6px">이번 면담의 성장 포인트 3가지</div>
+    <div style="font-weight:800;margin-top:6px">이번 면담의 성장 포인트</div>
     <ol class="pc-list">
       ${sims.slice(0,3).map(s=>`<li><b>${s[0]}</b> — ${s[1]>0?'월 +'+man(s[1])+'만원 예상':'유지·강화'}</li>`).join('')}
+      ${sims.length<3?`<li><b>유지·강화</b> — ${m.d20_share===0?'20% 할인 0%':('20% 할인 '+m.d20_share.toFixed(1)+'%')} · 실제 재방문율 ${(m.ret_rate||0).toFixed(1)}% (평균 ${(avg.ret_rate||0).toFixed(1)}%) · 펌 비중 ${(m.high_share||0).toFixed(1)}%를 다음 분기에도 지키기</li>`:''}
     </ol>
     <div class="pc-foot"><span>합계 성장 여력 월 +${man(totalAdd)}만원 / 연 +${man(totalAdd*12)}만원</span><span>확인자: ____________  디자이너: ${d.name} ____________</span></div>
   </div></div>`;
