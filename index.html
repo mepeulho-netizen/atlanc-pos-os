@@ -594,9 +594,12 @@ function viewDash(){
   h += '</div></div></div>';
 
   // 자동 인사이트
-  h += '<div class="sec"><div class="sec-h"><h2>자동 진단</h2><span class="cap">선택 기간 기준</span></div><div class="card pad" id="autoInsight">';
-  autoInsights().forEach(x=>{ h += `<div class="insight"><span class="dot" style="background:${x.color}"></span><div>${x.html}</div></div>`; });
-  h += '</div></div>';
+  const ins = autoInsights();
+  if (ins.length){
+    h += '<div class="sec"><div class="sec-h"><h2>자동 진단</h2><span class="cap">선택 기간 기준</span></div><div class="card pad" id="autoInsight">';
+    ins.forEach(x=>{ h += `<div class="insight"><span class="dot" style="background:${x.color}"></span><div>${x.html}</div></div>`; });
+    h += '</div></div>';
+  }
 
   // 디자이너 랭킹 미리보기
   h += '<div class="sec"><div class="sec-h"><h2>디자이너 성장 랭킹 (상위 6)</h2><span class="cap"><span class="tiny" style="margin-right:10px">디자이너 매출 = 시술+점판 (정액권 사용 포함)</span><button class="btn-ghost no-print" data-goto="designers" style="padding:8px 12px">전체 보기 →</button></span></div>';
@@ -638,7 +641,8 @@ function autoInsights(){
   const needRet = Math.max(0, Math.round(((lowRet.avg.ret_cust_rate||0) - (lowRet.m.ret_cust_rate||0))/100 * (lowRet.m.customers||0)));
   const tail = (needRet>0 ? ` 평균까지 올리면 기존 고객이 <b>+${nf(needRet)}명</b> 더 잡힙니다.` : '') +
                (lz>0 ? ` 신규→고정이 평균까지 오르면 고정 고객 <b>+${nf(lz)}명</b>이 더 늘어납니다.` : '');
-  out.push({color:'#d92d20', html:`<b>고정고객 재방문율</b>(기간 고유고객 중 기존 고객 비중)이 가장 낮은 디자이너는 <b>${lowRet.d.name}</b> ${bname(lowRet)} (${(lowRet.m.ret_cust_rate||0).toFixed(1)}%, 지점 평균 ${(lowRet.avg.ret_cust_rate||0).toFixed(1)}%). 이 기간 신규 <b>${nf(lowRet.m.new_cust)}명</b> · 신규→고정 전환율 <b>${lc9?lc9.rate.toFixed(1)+'%':'—'}</b>(${lc9?nf(lc9.r)+'/'+nf(lc9.e)+'명 · '+convKindText(lc9):'대상 없음'}, 지점 평균 ${la9?la9.rate.toFixed(1)+'%':'—'}).${tail||' 유지가 과제입니다.'}`});
+  if ((lowRet.m.ret_cust_rate||0) < (lowRet.avg.ret_cust_rate||0))
+    out.push({color:'#d92d20', html:`<b>고정고객 재방문율</b>(기간 고유고객 중 기존 고객 비중)이 가장 낮은 디자이너는 <b>${lowRet.d.name}</b> ${bname(lowRet)} (${(lowRet.m.ret_cust_rate||0).toFixed(1)}%, 지점 평균 ${(lowRet.avg.ret_cust_rate||0).toFixed(1)}%). 이 기간 신규 <b>${nf(lowRet.m.new_cust)}명</b> · 신규→고정 전환율 <b>${lc9?lc9.rate.toFixed(1)+'%':'—'}</b>(${lc9?nf(lc9.r)+'/'+nf(lc9.e)+'명 · '+convKindText(lc9):'대상 없음'}, 지점 평균 ${la9?la9.rate.toFixed(1)+'%':'—'}).${tail||' 유지가 과제입니다.'}`});
   // 2-b. 이탈
   const chPool = pool.filter(x=>x.m.churn_eligible && x.avg.churn_eligible && daysSince(x.d) <= 60);
   if (chPool.length){
@@ -650,10 +654,11 @@ function autoInsights(){
   const highDisc = pool.slice().sort((a,b)=>(b.m.d20_share||0)-(a.m.d20_share||0))[0];
   if ((highDisc.m.d20_share||0) > (highDisc.avg.d20_share||0)+2)
     out.push({color:'#6d28d9', html:`<b>20% 할인 비중</b>이 지점 평균보다 높은 디자이너는 <b>${highDisc.d.name}</b> ${bname(highDisc)} (${(highDisc.m.d20_share||0).toFixed(1)}% vs 평균 ${(highDisc.avg.d20_share||0).toFixed(1)}%). 할인 없이 같은 매출을 유지하는 것이 다음 분기 핵심 과제입니다.`});
-  // 4. 성장 (월 300만원 이상만)
+  // 4. 성장 (월 300만원 이상만 · 3개월 추이 없으면 새 지점이라 생략)
   const big = pool.filter(x=> (dRev(x.m)/(x.m.months||1)) >= 3000000);
   const grow = (big.length?big:pool).slice().sort((a,b)=>(trendOf(b.d)||0)-(trendOf(a.d)||0))[0];
-  out.push({color:'#0a8f5b', html:`최근 3개월 매출 성장률 1위는 <b>${grow.d.name}</b> ${bname(grow)} (${deltaChip(trendOf(grow.d))}, 2026-06~08 → 09~11). 성장 요인(재방·펌 비중)을 다른 디자이너에게 옮길 후보입니다.`});
+  if (grow && trendOf(grow.d)!=null)
+    out.push({color:'#0a8f5b', html:`최근 3개월 매출 성장률 1위는 <b>${grow.d.name}</b> ${bname(grow)} (${deltaChip(trendOf(grow.d))}, 2026-06~08 → 09~11). 성장 요인(재방·펌 비중)을 다른 디자이너에게 옮길 후보입니다.`});
   return out;
 }
 function goodsUplift(d, c){
