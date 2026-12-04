@@ -707,12 +707,13 @@ const nfc = n => Math.round(n||0).toLocaleString('ko-KR');
 function viewDesigners(){
   const avg = S.branch==='all' ? DATA.group[S.period] : DATA.branches[S.branch].totals[S.period];
   const cvA = convBest(avg);
+  const scope = S.branch==='all' ? '4개점' : '지점';
   let h = `<div class="grid g5">
     ${kpi('비교 기준', branchName(S.branch), perLabel(S.period))}
-    ${kpi('평균 신규고객', nf(avg.new_cust)+'<small>명</small>', `고유 고객 ${nf(avg.customers)}명의 <b>${(avg.new_cust_rate||0).toFixed(1)}%</b>`)}
-    ${kpi('평균 이탈고객', avg.churn_eligible?nf(avg.churn_cnt)+'<small>명</small>':'—', avg.churn_eligible?`전체 고객 ${nf(avg.churn_base)}명의 <b>${(avg.churn_rate||0).toFixed(1)}%</b> · 90일 이상 미방문`:'90일 미경과')}
-    ${kpi('평균 고정고객 재방문율', (avg.ret_cust_rate||0).toFixed(1)+'<small>%</small>', `기존 고객 ${nf(avg.ret_cust)}/${nf(avg.customers)}명 · 단골 방문 비중 ${(avg.ret_rate||0).toFixed(1)}%`)}
-    ${kpi('평균 신규→고정 전환', cvA?cvA.rate.toFixed(1)+'<small>%</small>':'—', cvA?`${nf(cvA.r)}/${nf(cvA.e)}명 · ${convKindText(cvA)} 90일 내 재방문`:'코호트 없음')}
+    ${kpi(scope+' 신규고객', nf(avg.new_cust)+'<small>명</small>', `고유 고객 ${nf(avg.customers)}명의 <b>${(avg.new_cust_rate||0).toFixed(1)}%</b>`)}
+    ${kpi(scope+' 이탈고객', avg.churn_eligible?nf(avg.churn_cnt)+'<small>명</small>':'—', avg.churn_eligible?`전체 고객 ${nf(avg.churn_base)}명의 <b>${(avg.churn_rate||0).toFixed(1)}%</b> · 90일 이상 미방문`:'90일 미경과')}
+    ${kpi(scope+' 고정고객 재방문율', (avg.ret_cust_rate||0).toFixed(1)+'<small>%</small>', `기존 고객 ${nf(avg.ret_cust)}/${nf(avg.customers)}명 · 단골 방문 비중 ${(avg.ret_rate||0).toFixed(1)}%`)}
+    ${kpi(scope+' 신규→고정', cvA?cvA.rate.toFixed(1)+'<small>%</small>':'—', cvA?`${nf(cvA.r)}/${nf(cvA.e)}명 · ${convKindText(cvA)} 90일 내 재방문`:'코호트 없음')}
   </div>`;
   h += '<div class="sec"><div class="sec-h"><h2>디자이너 성장 비교표</h2><span class="cap">이름을 누르면 1:1 면담 리포트 · 헤더를 누르면 정렬 · <b>디자이너 실적: 시술+점판 매출 (정액권 사용 포함)</b></span></div>';
   h += designerTable(designers(), true);
