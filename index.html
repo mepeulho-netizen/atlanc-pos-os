@@ -679,15 +679,16 @@ function viewReport(){
     <div class="muted" style="font-size:.88rem;margin-bottom:6px">${bname} 전체 평균 = 검은 기준선</div>`;
   rows.forEach(([lab, v, a, unit, higherBetter])=>{
     const max = Math.max(v, a) * 1.35 || 1;
+    const near = unit==='won' ? (Math.abs(v-a) <= Math.max(1000, a*0.03)) : (Math.abs(v-a) < 0.5);
     const ok = higherBetter ? v >= a : v <= a;
-    const color = ok ? 'var(--green)' : 'var(--red)';
+    const color = near ? 'var(--muted-2)' : (ok ? 'var(--green)' : 'var(--red)');
     const vs = unit==='won' ? won(v) : (v||0).toFixed(1)+'%';
     const as = unit==='won' ? won(a) : (a||0).toFixed(1)+'%';
     h += `<div class="pos-row"><div class="lab">${lab}</div>
       <div><div class="pos-track"><div class="fill" style="width:${Math.min(100, v/max*100)}%;background:${color}"></div>
       <div class="avg" style="left:${Math.min(98, a/max*100)}%"></div></div>
       <div class="pos-legend"><span><i style="background:${color}"></i>${d.name}</span><span><i style="background:var(--navy);width:4px"></i>지점 평균 ${as}</span></div></div>
-      <div class="val" style="color:${color}">${vs}<div class="tiny muted" style="font-weight:600">${(unit==='won' && Math.abs(v-a)<20000) ? '평균과 거의 같음' : (higherBetter? (v>=a?'평균 +': '평균 −') : (v<=a?'평균 −':'평균 +')) + (unit==='won'? man(Math.abs(v-a))+'만' : Math.abs(v-a).toFixed(1)+'%p')}</div></div></div>`;
+      <div class="val" style="color:${color}">${vs}<div class="tiny muted" style="font-weight:600">${near ? '평균과 거의 같음' : (higherBetter? (v>=a?'평균 +': '평균 −') : (v<=a?'평균 −':'평균 +')) + (unit==='won'? man(Math.abs(v-a))+'만' : Math.abs(v-a).toFixed(1)+'%p')}</div></div></div>`;
   });
   h += `<div style="margin-top:16px" class="note">실매출 ${won(m.paid)} · 매출 비중 ${(d.share_of_branch||0).toFixed(1)}% · 접객 ${nf(m.visits)}회 · 고유 고객 ${nf(m.customers)}명 · 재방 주기 <b>${m.gap?m.gap.toFixed(0)+'일':'—'}</b> (평균 ${avg.gap?avg.gap.toFixed(0)+'일':'—'})${tr!=null?` · 최근 3개월 성장 ${deltaChip(tr)}`:''}</div>`;
   h += '</div>';
