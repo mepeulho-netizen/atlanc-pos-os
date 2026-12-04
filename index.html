@@ -6,7 +6,7 @@
 <title>ATLANC 디자이너 성장 OS</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1424'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='36' font-weight='bold' fill='%23ffffff' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
 <meta name="theme-color" content="#0b1424">
-<meta name="description" content="아뜰랑 ATLANC 4개 지점 디자이너 성장 대시보드 — 실매출·객단가·실제 재방문율·점판 비중·1:1 면담 리포트">
+<meta name="description" content="아뜰랑 ATLANC 4개 지점 디자이너 성장 대시보드 — 실매출·객단가·진짜 재방문율(고객 기준)·3개월 고정 전환율·1:1 면담 리포트">
 <style>
 :root{
   --navy:#0b1424; --navy-2:#111d33; --navy-3:#16243c; --navy-line:#243450;
@@ -198,7 +198,7 @@ tr.dz.sel td{background:#eef4ff}
         </div>
       </div>
       <h1>디자이너 성장<br>대시보드</h1>
-      <p class="lede">4개 직영 지점 핸드SOS 실데이터로 매출·객단가·실제 재방문율·점판 비중을 지점 평균과 비교하고, 1:1 면담에서 바로 쓰는 성장 시뮬레이션까지 한 화면에서 봅니다.</p>
+      <p class="lede">4개 직영 지점 핸드SOS 실데이터로 매출·객단가·<b style="color:#fff">진짜 재방문율(고객 기준)</b>·<b style="color:#fff">3개월 고정 전환율</b>을 지점 평균과 비교하고, 1:1 면담에서 바로 쓰는 성장 시뮬레이션까지 한 화면에서 봅니다.</p>
       <div class="login-facts">
         <div><b>4</b>직영 지점</div>
         <div><b>12개월</b>실데이터</div>
@@ -286,7 +286,7 @@ const DATA = {"generated":"2026-12-04","anchor":"2026-12-04","branches":{"geonda
 </script>
 <script>
 /* ============================== 공통 ============================== */
-const S = { branch:'all', period:'all', view:'dash', designer:null, sortKey:'paid', sortDir:-1, role:null, acct:'owner' };
+const S = { branch:'all', period:'all', view:'dash', designer:null, sortKey:'revenue', sortDir:-1, role:null, acct:'owner' };
 const BN = { geondae:'건대', sinsa:'신사', wangsimni:'왕십리', apgujeong:'압구정' };
 const PIDS = ['all','m3','m1','prev'];
 
@@ -302,6 +302,14 @@ const pct = (n,d) => (d===0||d==null||isNaN(n)||!isFinite(n/d)) ? '—' : (n/d*1
 const man = n => Math.round((n||0)/10000).toLocaleString('ko-KR');
 const wonDelta = n => (n>=0? '+' : '−') + man(Math.abs(n)) + '만';
 const pdelta = (a,b) => (b==null || !isFinite(a) || !isFinite(b) || b===0) ? '—' : ((a-b)/Math.abs(b)*100).toFixed(1) + '%';
+
+/* 3개월(90일) 고정 전환 = 첫 방문 후 90일 내 재방문 고객 ÷ 90일이 지난 고객 */
+const conv90Of = m => (m && m.conv90) ? m.conv90 : {rate:0, eligible:0, returned:0};
+const conv90Rate = m => { const c = conv90Of(m); return c.eligible ? c.rate : null; };
+const conv90Fmt = (m, digits) => { const c = conv90Of(m); return c.eligible ? c.rate.toFixed(digits==null?1:digits) + '%' : '—'; };
+const conv90Cnt = m => { const c = conv90Of(m); return c.eligible ? nf(c.returned) + '/' + nf(c.eligible) + '명' : '대상 없음'; };
+/* 재방 고객 1명당 첫 방문 이후 추가 방문 횟수(실측) */
+const extraVisitsPerRet = m => (m && m.ret_cust > 0 && m.ret_visits > 0) ? (m.ret_visits / m.ret_cust) : 0;
 
 function branchName(b){ return b==='all' ? '전체 4개점' : DATA.branches[b].name; }
 function perLabel(p){ return DATA.periods.find(x=>x.id===p).label; }
@@ -337,8 +345,10 @@ function branchAvgFor(bid){
 function tagsOf(d, avg){
   const t=[], m=d.totals[S.period]||{};
   if (!m.visits) return t;
-  if (m.ret_rate >= avg.ret_rate + 5) t.push(['g','재방 우수']);
-  if (m.ret_rate <= avg.ret_rate - 7) t.push(['r','재방 저조']);
+  if ((m.ret_cust_rate||0) >= (avg.ret_cust_rate||0) + 5) t.push(['g','재방 우수']);
+  if ((m.ret_cust_rate||0) <= (avg.ret_cust_rate||0) - 7) t.push(['r','재방 저조']);
+  const c9 = conv90Of(m), a9 = conv90Of(avg);
+  if (c9.eligible >= 20 && a9.eligible) { if (c9.rate >= a9.rate + 5) t.push(['g','고정 전환 우수']); else if (c9.rate <= a9.rate - 7) t.push(['r','신규 고정 약함']); }
   if (m.goods_share >= avg.goods_share + 1.5) t.push(['g','점판 강함']);
   else if (m.goods_share <= Math.max(0.2, avg.goods_share - 0.8)) t.push(['a','점판 부족']);
   if (m.d20_share >= avg.d20_share + 4) t.push(['a','할인 과다']);
@@ -351,10 +361,12 @@ function tagsOf(d, avg){
 /* 최근 3개월 vs 직전 3개월 매출 성장률(%) */
 const MONTHS6 = ['2026-06','2026-07','2026-08','2026-09','2026-10','2026-11'];
 function sumM(mon, keys){ return keys.map(k=>mon && mon[k] ? (k==='paid'? mon[k]:0) : 0).reduce((a,b)=>a+b,0); }
+/* 디자이너 실적 = 시술+점판 총매출(정액권 사용 포함, 정액권 신규 판매 제외) */
+const dRev = m => (m ? (m.svc||0) + (m.goods||0) : 0);
 function trendOf(d){
   const m=d.monthly||{};
-  const cur3 = ['2026-09','2026-10','2026-11'].reduce((a,k)=>a + ((m[k]||{}).paid||0),0);
-  const prev3 = ['2026-06','2026-07','2026-08'].reduce((a,k)=>a + ((m[k]||{}).paid||0),0);
+  const cur3 = ['2026-09','2026-10','2026-11'].reduce((a,k)=>a + dRev(m[k]),0);
+  const prev3 = ['2026-06','2026-07','2026-08'].reduce((a,k)=>a + dRev(m[k]),0);
   if (!prev3 || !cur3) return null;
   return (cur3-prev3)/prev3*100;
 }
@@ -482,15 +494,16 @@ function viewDash(){
   const pv = totals()[prevId] || {};
   const m3 = totals()['m3'] || {};
   let h = '<div class="grid g5">';
-  h += kpi('총 실매출', won(c.paid) , `${nf(c.paid)}원 · 수납 기준`, 'var(--ink)');
+  h += kpi('지점 매출', won(c.paid) , `정액권 판매 포함 · 수납 기준 ${nf(c.paid)}원`, 'var(--ink)');
   h += kpi('시술 매출', won(c.svc), `점판 ${won(c.goods)} · 정액 사용 ${won(c.prep)}`);
   h += kpi('고유 고객', nf(c.customers) + '<small>명</small>', `방문 ${nf(c.visits)}회 · 재방문 ${nf(c.ret_visits)}회`);
   h += kpi('평균 객단가', won(c.aov), `시술 객단가 ${won(c.aov_svc)}`);
-  h += kpi('실제 재방문율', (c.ret_rate||0).toFixed(1) + '<small>%</small>', `60일 내 재방 전환 ${c.conv60 && c.conv60.eligible? c.conv60.rate.toFixed(1)+'%':'—'}`);
+  h += kpi('진짜 재방문율', (c.ret_cust_rate||0).toFixed(1) + '<small>%</small>', `다시 온 고객 <b>${nf(c.ret_cust)}명</b> / 전체 ${nf(c.customers)}명<br><span class="tiny">단골 방문 비중 ${(c.ret_rate||0).toFixed(1)}%</span>`, (c.ret_cust_rate||0) < 40 ? 'var(--amber)' : 'var(--ink)');
   h += '</div>';
 
-  // 두번째 줄: 점판 비중, 고단가, 할인, 정액권
-  h += '<div class="grid g4" style="margin-top:16px">';
+  // 두번째 줄: 3개월 고정 전환, 점판, 고단가, 할인, 정액권
+  h += '<div class="grid g5" style="margin-top:16px">';
+  h += kpi('3개월 고정 전환율', conv90Fmt(c,1) === '—' ? '—' : conv90Fmt(c,1).replace('%','<small>%</small>'), `3개월 안에 고정 <b>${nf(conv90Of(c).returned)}명</b> / 대상 ${nf(conv90Of(c).eligible)}명<br><span class="tiny">첫 방문 후 90일 내 재방문 = 고정</span>`, conv90Of(c).eligible && conv90Rate(c) < 40 ? 'var(--amber)' : 'var(--ink)');
   h += kpi('점판(제품) 비중', (c.goods_share||0).toFixed(1) + '<small>%</small>', `모이르 ${won(c.myre)} (점판의 ${(c.myre_share||0).toFixed(0)}%)`, (c.goods_share||0) < 3 ? 'var(--amber)' : 'var(--ink)');
   h += kpi('고단가 시술 비중', (c.high_share||0).toFixed(1) + '<small>%</small>', `펌·다운펌 매출 ${won(c.high_rev)}`);
   h += kpi('20% 할인 비중', (c.d20_share||0).toFixed(1) + '<small>%</small>', `${nf(c.d20_cnt)}건 · 할인 ${won(c.d20_disc)}`, (c.d20_share||0) > 15 ? 'var(--red)' : 'var(--ink)');
@@ -498,9 +511,9 @@ function viewDash(){
   h += '</div>';
 
   // 지점 비교
-  h += '<div class="sec"><div class="sec-h"><h2>지점 비교</h2><span class="cap">' + perLabel(S.period) + ' · 클릭하면 해당 지점으로 전환</span></div>';
-  h += '<div class="card pad" style="padding:6px 8px"><table><thead><tr>' +
-       '<th class="l">지점</th><th>실매출</th><th>매출 비중</th><th>객단가</th><th>고유 고객</th><th>재방문율</th><th>점판 비중</th><th>고단가 비중</th><th>20% 할인</th><th>최근3M 성장</th></tr></thead><tbody>';
+  h += '<div class="sec"><div class="sec-h"><h2>지점 비교</h2><span class="cap">' + perLabel(S.period) + ' · 클릭하면 해당 지점으로 전환 · 진짜 재방문율은 2회 이상 재방문 고객 비중</span></div>';
+  h += '<div class="card pad" style="padding:6px 8px;overflow:auto"><table><thead><tr>' +
+       '<th class="l">지점</th><th title="수납 기준 (정액권 판매 포함)">지점 매출</th><th>매출 비중</th><th>객단가</th><th>고유 고객</th><th>진짜 재방문율</th><th>3개월 고정</th><th>점판 비중</th><th>고단가 비중</th><th>20% 할인</th><th>최근3M 성장</th></tr></thead><tbody>';
   const ids = Object.keys(DATA.branches);
   const totalPaid = ids.reduce((a,b)=>a + (DATA.branches[b].totals[S.period].paid||0),0);
   ids.forEach(bid=>{
@@ -511,7 +524,8 @@ function viewDash(){
       <td class="num">${pct(t.paid, totalPaid)}</td>
       <td class="num">${won(t.aov)}</td>
       <td class="num">${nf(t.customers)}</td>
-      <td class="num">${(t.ret_rate||0).toFixed(1)}%</td>
+      <td class="num" title="단골 방문 비중 ${(t.ret_rate||0).toFixed(1)}%"><b>${(t.ret_cust_rate||0).toFixed(1)}%</b> <span class="tiny muted">${nf(t.ret_cust)}/${nf(t.customers)}</span></td>
+      <td class="num">${conv90Fmt(t,1)} <span class="tiny muted">${conv90Of(t).eligible?nf(conv90Of(t).returned)+'/'+nf(conv90Of(t).eligible):'—'}</span></td>
       <td class="num">${(t.goods_share||0).toFixed(1)}%</td>
       <td class="num">${(t.high_share||0).toFixed(1)}%</td>
       <td class="num">${(t.d20_share||0).toFixed(1)}%</td>
@@ -523,7 +537,7 @@ function viewDash(){
   const mon = S.branch==='all' ? groupMonthly() : DATA.branches[S.branch].monthly;
   const yms = Object.keys(mon).sort();
   const max = Math.max(...yms.map(y=>mon[y].paid||0), 1);
-  h += '<div class="sec"><div class="sec-h"><h2>월별 실매출 추이</h2><span class="cap">' + branchName(S.branch) + ' · 단위 만원</span></div><div class="card pad"><div class="trend">';
+  h += '<div class="sec"><div class="sec-h"><h2>월별 지점 매출 추이</h2><span class="cap">' + branchName(S.branch) + ' · 수납 기준(정액권 판매 포함) · 단위 만원</span></div><div class="card pad"><div class="trend">';
   yms.forEach(y=>{
     const v = mon[y].paid||0;
     h += `<div class="col"><div class="v num">${man(v)}</div><div class="bar2" style="height:${Math.max(3, v/max*115)}px" title="${y} ${wonFull(v)}"></div><div class="lab">${y.slice(2).replace('-','.')}</div></div>`;
@@ -536,7 +550,7 @@ function viewDash(){
   h += '</div></div>';
 
   // 디자이너 랭킹 미리보기
-  h += '<div class="sec"><div class="sec-h"><h2>디자이너 성장 랭킹 (상위 6)</h2><span class="cap"><button class="btn-ghost no-print" data-goto="designers" style="padding:8px 12px">전체 보기 →</button></span></div>';
+  h += '<div class="sec"><div class="sec-h"><h2>디자이너 성장 랭킹 (상위 6)</h2><span class="cap"><span class="tiny" style="margin-right:10px">디자이너 매출 = 시술+점판 (정액권 사용 포함)</span><button class="btn-ghost no-print" data-goto="designers" style="padding:8px 12px">전체 보기 →</button></span></div>';
   h += designerTable(designers().slice().sort((a,b)=>sortVal(b)-sortVal(a)).slice(0,6), false);
   h += '</div>';
   return h;
@@ -544,7 +558,7 @@ function viewDash(){
 
 function sortVal(d){
   const m = d.totals[S.period] || {};
-  const map = {paid:m.paid, aov:m.aov, visits:m.visits, customers:m.customers, ret_rate:m.ret_rate, goods_share:m.goods_share, high_share:m.high_share, d20_share:m.d20_share, conv60:(m.conv60&&m.conv60.rate)||0, trend: trendOf(d)||0};
+  const map = {revenue:dRev(m), paid:m.paid, aov:m.aov, visits:m.visits, customers:m.customers, ret_cust_rate:m.ret_cust_rate, ret_rate:m.ret_rate, goods_share:m.goods_share, high_share:m.high_share, d20_share:m.d20_share, conv90:conv90Rate(m)||0, conv60:(m.conv60&&m.conv60.rate)||0, trend: trendOf(d)||0};
   return map[S.sortKey] || 0;
 }
 
@@ -567,15 +581,17 @@ function autoInsights(){
   // 1. 점판
   const lowGoods = pool.slice().sort((a,b)=>(a.m.goods_share||0)-(b.m.goods_share||0))[0];
   out.push({color:'#b45309', html:`<b>점판(제품) 비중</b>이 가장 낮은 디자이너는 <b>${lowGoods.d.name}</b> ${bname(lowGoods)} (${(lowGoods.m.goods_share||0).toFixed(1)}%, 지점 평균 ${(lowGoods.avg.goods_share||0).toFixed(1)}%). 지점 평균까지 올리면 월 <b>+${man(goodsUplift(lowGoods.d, lowGoods.avg))}만원</b> 규모입니다.`});
-  // 2. 재방
-  const lowRet = pool.slice().sort((a,b)=>(a.m.ret_rate||0)-(b.m.ret_rate||0))[0];
-  out.push({color:'#d92d20', html:`<b>실제 재방문율</b>이 가장 낮은 디자이너는 <b>${lowRet.d.name}</b> ${bname(lowRet)} (${(lowRet.m.ret_rate||0).toFixed(1)}%, 지점 평균 ${(lowRet.avg.ret_rate||0).toFixed(1)}%). 60일 재방 전환율은 ${(lowRet.m.conv60&&lowRet.m.conv60.rate||0).toFixed(0)}%입니다.`});
+  // 2. 재방 (고객 기준 진짜 재방문율 + 3개월 고정 전환)
+  const lowRet = pool.slice().sort((a,b)=>(a.m.ret_cust_rate||0)-(b.m.ret_cust_rate||0))[0];
+  const lc9 = conv90Of(lowRet.m), la9 = conv90Of(lowRet.avg);
+  const lz = (lc9.eligible && la9.eligible && la9.rate > lc9.rate) ? Math.round((la9.rate - lc9.rate)/100 * lc9.eligible) : 0;
+  out.push({color:'#d92d20', html:`<b>진짜 재방문율</b>(2회 이상 재방문 고객 비중)이 가장 낮은 디자이너는 <b>${lowRet.d.name}</b> ${bname(lowRet)} (${(lowRet.m.ret_cust_rate||0).toFixed(1)}%, 지점 평균 ${(lowRet.avg.ret_cust_rate||0).toFixed(1)}%). 3개월(90일) 고정 전환율은 <b>${lc9.eligible?lc9.rate.toFixed(1)+'%':'—'}</b>(${lc9.eligible?nf(lc9.returned)+'/'+nf(lc9.eligible)+'명':'대상 없음'}, 지점 평균 ${la9.eligible?la9.rate.toFixed(1)+'%':'—'})라서, 지점 평균까지 오르면 고정 고객 <b>+${lz}명</b>이 늘어납니다.`});
   // 3. 할인
   const highDisc = pool.slice().sort((a,b)=>(b.m.d20_share||0)-(a.m.d20_share||0))[0];
   if ((highDisc.m.d20_share||0) > (highDisc.avg.d20_share||0)+2)
     out.push({color:'#6d28d9', html:`<b>20% 할인 비중</b>이 지점 평균보다 높은 디자이너는 <b>${highDisc.d.name}</b> ${bname(highDisc)} (${(highDisc.m.d20_share||0).toFixed(1)}% vs 평균 ${(highDisc.avg.d20_share||0).toFixed(1)}%). 할인 없이 같은 매출을 유지하는 것이 다음 분기 핵심 과제입니다.`});
   // 4. 성장 (월 300만원 이상만)
-  const big = pool.filter(x=> (x.m.paid/(x.m.months||1)) >= 3000000);
+  const big = pool.filter(x=> (dRev(x.m)/(x.m.months||1)) >= 3000000);
   const grow = (big.length?big:pool).slice().sort((a,b)=>(trendOf(b.d)||0)-(trendOf(a.d)||0))[0];
   out.push({color:'#0a8f5b', html:`최근 3개월 매출 성장률 1위는 <b>${grow.d.name}</b> ${bname(grow)} (${deltaChip(trendOf(grow.d))}, 2026-06~08 → 09~11). 성장 요인(재방·펌 비중)을 다른 디자이너에게 옮길 후보입니다.`});
   return out;
@@ -593,11 +609,11 @@ function goodsUplift(d, c){
 function designerTable(list, full){
   const avg = DATA.group[S.period] && S.branch==='all' ? DATA.group[S.period] : branchAvgFor(S.branch);
   const cols = [
-    ['paid','실매출'],['visits','접객'],['customers','고유고객'],['aov','객단가'],
-    ['ret_rate','재방문율'],['conv60','60일 전환'],['goods_share','점판%'],['high_share','펌%'],['d20_share','20%할인%'],['trend','3M 성장']
+    ['revenue','디자이너 매출'],['visits','접객'],['customers','고유고객'],['aov','객단가'],
+    ['ret_cust_rate','진짜 재방문율'],['conv90','3개월 고정'],['goods_share','점판%'],['high_share','펌%'],['d20_share','20%할인%'],['trend','3M 성장']
   ];
   let h = '<div class="card" style="padding:4px 8px;overflow:auto"><table><thead><tr>';
-  h += '<th class="l" data-sort="paid">디자이너</th>';
+  h += '<th class="l" data-sort="revenue">디자이너</th>';
   cols.forEach(([k,l])=>h += `<th data-sort="${k}">${l}${S.sortKey===k?(S.sortDir<0?' ↓':' ↑'):''}</th>`);
   h += '<th style="cursor:default">상태</th></tr></thead><tbody>';
   const sorted = list.slice().sort((a,b)=>{
@@ -612,12 +628,12 @@ function designerTable(list, full){
     const tr = trendOf(d);
     h += `<tr class="dz ${S.designer===dkey(d)?'sel':''}" data-d="${dkey(d)}">
       <td class="l"><div class="name-cell"><span class="avatar">${d.name.slice(0,1)}</span><span>${d.name}${d.branchName?` <span class="tiny muted">${d.branchName}</span>`:''}</span></div></td>
-      <td class="num"><b>${won(m.paid)}</b></td>
+      <td class="num" title="시술 ${won(m.svc)} + 점판 ${won(m.goods)} (정액권 사용 포함)"><b>${won(dRev(m))}</b></td>
       <td class="num">${nf(m.visits)}</td>
       <td class="num">${nf(m.customers)}</td>
       <td class="num">${nfc(m.aov)}</td>
-      <td class="num">${(m.visits? m.ret_rate.toFixed(1):'—')}%</td>
-      <td class="num">${m.conv60&&m.conv60.eligible? m.conv60.rate.toFixed(0)+'%':'—'}</td>
+      <td class="num" title="단골 방문 비중 ${(m.ret_rate||0).toFixed(1)}% (재방 방문 ÷ 전체 방문)"><b>${m.visits? (m.ret_cust_rate||0).toFixed(1):'—'}%</b> <span class="tiny muted">${nf(m.ret_cust)}/${nf(m.customers)}</span></td>
+      <td class="num">${conv90Fmt(m,1)}<div class="tiny muted" style="font-weight:600">${conv90Cnt(m)}</div></td>
       <td class="num">${(m.goods_share||0).toFixed(1)}%</td>
       <td class="num">${(m.high_share||0).toFixed(1)}%</td>
       <td class="num">${(m.d20_share||0).toFixed(1)}%</td>
@@ -632,16 +648,17 @@ const nfc = n => Math.round(n||0).toLocaleString('ko-KR');
 /* ---------- 2. 디자이너 성장 비교 ---------- */
 function viewDesigners(){
   const avg = S.branch==='all' ? DATA.group[S.period] : DATA.branches[S.branch].totals[S.period];
-  let h = `<div class="grid g4">
+  let h = `<div class="grid g5">
     ${kpi('비교 기준', branchName(S.branch), perLabel(S.period))}
     ${kpi('평균 객단가', won(avg.aov), '방문 1회 결제액(시술+점판)')}
-    ${kpi('평균 재방문율', (avg.ret_rate||0).toFixed(1)+'<small>%</small>', '실제 방문 이력 기준')}
+    ${kpi('평균 진짜 재방문율', (avg.ret_cust_rate||0).toFixed(1)+'<small>%</small>', `2회 이상 재방문 고객 ${nf(avg.ret_cust)}/${nf(avg.customers)}명 · 단골 방문 비중 ${(avg.ret_rate||0).toFixed(1)}%`)}
+    ${kpi('평균 3개월 고정 전환', conv90Of(avg).eligible?conv90Rate(avg).toFixed(1)+'<small>%</small>':'—', `3개월 내 고정 ${nf(conv90Of(avg).returned)}/${nf(conv90Of(avg).eligible)}명`)}
     ${kpi('평균 점판 비중', (avg.goods_share||0).toFixed(1)+'<small>%</small>', '시술+점판 중 점판')}
   </div>`;
-  h += '<div class="sec"><div class="sec-h"><h2>디자이너 성장 비교표</h2><span class="cap">이름을 누르면 1:1 면담 리포트 · 헤더를 누르면 정렬</span></div>';
+  h += '<div class="sec"><div class="sec-h"><h2>디자이너 성장 비교표</h2><span class="cap">이름을 누르면 1:1 면담 리포트 · 헤더를 누르면 정렬 · <b>디자이너 실적: 시술+점판 매출 (정액권 사용 포함)</b></span></div>';
   h += designerTable(designers(), true);
   h += '</div>';
-  h += `<div class="sec"><div class="note"><b>읽는 법</b> · 재방문율은 POS 방문구분이 아니라 <b>같은 지점·같은 고객의 실제 방문 이력</b>으로 다시 계산했습니다. 첫 방문 이후 다시 온 방문을 재방으로 봅니다(‘대체’ 오입력 보정). 60일 전환은 첫 방문 후 60일 안에 다시 온 고객 비율(코호트)입니다.</div></div>`;
+  h += `<div class="sec"><div class="note"><b>읽는 법</b> · <b>진짜 재방문율</b>은 POS 방문구분이 아니라 <b>같은 지점·같은 고객의 실제 방문 이력</b>으로 다시 계산해, 2회 이상 다시 온 고유 고객 ÷ 전체 고유 고객로 봅니다. 예전 메인 지표(재방 방문 ÷ 전체 방문)는 고객 1명이 여러 번 오면 부풀려지는 값이라 <b>단골 방문 비중</b>으로만 작게 표기합니다. <b>3개월 고정</b>은 첫 방문 후 90일 안에 다시 온 고객 비율(코호트)이며 괄호 안은 실제 인원(고정/대상)입니다.</div></div>`;
   return h;
 }
 
@@ -660,25 +677,30 @@ function viewReport(){
   const m = d.totals[S.period] || {};
   const bname = bid==='all' ? branchName(S.branch) : DATA.branches[bid].name;
   const tr = trendOf(d);
+  const c9 = conv90Of(m), a9 = conv90Of(avg);
 
   const rows = [
+    ['진짜 재방문율 (고객 기준)', m.ret_cust_rate, avg.ret_cust_rate, '%', true, `2회 이상 재방문 ${nf(m.ret_cust)}/${nf(m.customers)}명 · 단골 방문 비중 ${(m.ret_rate||0).toFixed(1)}%`],
+  ];
+  if (c9.eligible && a9.eligible) rows.push(['3개월(90일) 고정 전환율', c9.rate, a9.rate, '%', true, `3개월 내 고정 ${nf(c9.returned)}/${nf(c9.eligible)}명`]);
+  rows.push(
     ['객단가', m.aov, avg.aov, 'won', true],
-    ['실제 재방문율', m.ret_rate, avg.ret_rate, '%', true],
     ['점판(제품) 비중', m.goods_share, avg.goods_share, '%', true],
     ['고단가 시술(펌) 비중', m.high_share, avg.high_share, '%', true],
     ['20% 할인 비중', m.d20_share, avg.d20_share, '%', false],
-  ];
+  );
 
   let h = `<div class="sec-h"><h2 style="font-size:1.55rem">${d.name} <span class="muted" style="font-weight:600;font-size:1rem">${bname} · ${perLabel(S.period)}</span></h2>
     <span class="cap no-print"><select id="dzPick" style="padding:10px 14px;border-radius:11px;border:1px solid var(--line);background:#fff;font-weight:700">
     ${designers().filter(x=>(!bid || x.branch===bid) && ((x.totals.all||{}).visits||0)>=20).map(x=>`<option value="${dkey(x)}" ${dkey(x)===dkey(d)?'selected':''}>${x.name}${x.branchName?' · '+x.branchName:''}</option>`).join('')}
-    </select></span></div>`;
+    </select></span></div>
+  <div class="tiny muted" style="margin:-8px 0 12px">디자이너 실적: 시술+점판 매출 (정액권 사용 포함) · 정액권 신규 판매 제외 · 지점 KPI는 수납 기준(정액권 판매 포함)</div>`;
 
   h += '<div class="report">';
   // 좌: 포지션
   h += `<div class="card pos-card"><h2 style="font-size:1.15rem;margin:0 0 4px">지점 평균 대비 포지션</h2>
     <div class="muted" style="font-size:.88rem;margin-bottom:6px">${bname} 전체 평균 = 검은 기준선</div>`;
-  rows.forEach(([lab, v, a, unit, higherBetter])=>{
+  rows.forEach(([lab, v, a, unit, higherBetter, sub])=>{
     const max = Math.max(v, a) * 1.35 || 1;
     const near = unit==='won' ? (Math.abs(v-a) <= Math.max(1000, a*0.03)) : (Math.abs(v-a) < 0.5);
     const ok = higherBetter ? v >= a : v <= a;
@@ -689,20 +711,33 @@ function viewReport(){
       <div><div class="pos-track"><div class="fill" style="width:${Math.min(100, v/max*100)}%;background:${color}"></div>
       <div class="avg" style="left:${Math.min(98, a/max*100)}%"></div></div>
       <div class="pos-legend"><span><i style="background:${color}"></i>${d.name}</span><span><i style="background:var(--navy);width:4px"></i>지점 평균 ${as}</span></div></div>
-      <div class="val" style="color:${color}">${vs}<div class="tiny muted" style="font-weight:600">${near ? '평균과 거의 같음' : (higherBetter? (v>=a?'평균 +': '평균 −') : (v<=a?'평균 −':'평균 +')) + (unit==='won'? man(Math.abs(v-a))+'만' : Math.abs(v-a).toFixed(1)+'%p')}</div></div></div>`;
+      <div class="val" style="color:${color}">${vs}<div class="tiny muted" style="font-weight:600">${near ? '평균과 거의 같음' : (higherBetter? (v>=a?'평균 +': '평균 −') : (v<=a?'평균 −':'평균 +')) + (unit==='won'? man(Math.abs(v-a))+'만' : Math.abs(v-a).toFixed(1)+'%p')}</div>${sub?`<div class="tiny" style="color:var(--muted-2);font-weight:600">${sub}</div>`:''}</div></div>`;
   });
-  h += `<div style="margin-top:16px" class="note">실매출 ${won(m.paid)} · 매출 비중 ${(d.share_of_branch||0).toFixed(1)}% · 접객 ${nf(m.visits)}회 · 고유 고객 ${nf(m.customers)}명 · 재방 주기 <b>${m.gap?m.gap.toFixed(0)+'일':'—'}</b> (평균 ${avg.gap?avg.gap.toFixed(0)+'일':'—'})${tr!=null?` · 최근 3개월 성장 ${deltaChip(tr)}`:''}</div>`;
+  h += `<div style="margin-top:16px" class="note">디자이너 실적 <b>${won(m.revenue)}</b> (시술 ${won(m.svc)} + 점판 ${won(m.goods)} · 정액권 사용 포함) · 지점 매출 비중 ${(d.share_of_branch||0).toFixed(1)}% · 접객 ${nf(m.visits)}회 · 고유 고객 ${nf(m.customers)}명 · 재방 주기 <b>${m.gap?m.gap.toFixed(0)+'일':'—'}</b> (평균 ${avg.gap?avg.gap.toFixed(0)+'일':'—'})${tr!=null?` · 최근 3개월 성장 ${deltaChip(tr)}`:''}</div>`;
   h += '</div>';
 
   // 우: 시뮬레이션
   const ms = m.months || 1;
   const mVisits = m.visits/ms, mSvc = m.svc/ms, mGoods = m.goods/ms, aov = m.aov||0;
   const sims = [];
-  // 재방
-  if (m.ret_rate < avg.ret_rate){
-    const add = (avg.ret_rate - m.ret_rate)/100 * mVisits * aov;
-    sims.push(['재방문율을 지점 평균까지', add,
-      `현재 재방문율 ${m.ret_rate.toFixed(1)}% → 평균 ${avg.ret_rate.toFixed(1)}% · 월 방문 ${Math.round(mVisits)}회 × 객단가 ${won(aov)} 기준<br>월 방문 <b>+${Math.round((avg.ret_rate-m.ret_rate)/100*mVisits)}회</b> → <b>월 +${man(add)}만원 / 연 +${man(add*12)}만원</b>`]);
+  // 재방 (고객 기준 진짜 재방문율 + 3개월 고정 전환)
+  const retPer = extraVisitsPerRet(m);            // 재방 고객 1명당 첫 방문 이후 추가 방문(실측)
+  const perCust = retPer * aov;                   // 새 고정 고객 1명당 연 추가 매출(추정)
+  let zConv = 0;
+  if (perCust > 0 && c9.eligible && a9.eligible && c9.rate < a9.rate){
+    zConv = Math.round((a9.rate - c9.rate)/100 * c9.eligible);
+    const add = zConv * perCust / 12;
+    sims.push(['3개월(90일) 고정 전환율을 지점 평균까지', add,
+      `신규 손님 중 3개월 안에 고정으로 잡히는 비율 <b>${c9.rate.toFixed(1)}%</b> (${nf(c9.returned)}/${nf(c9.eligible)}명) → 지점 평균 <b>${a9.rate.toFixed(1)}%</b><br>같은 신규 고객 수에서 고정 고객 <b>+${nf(zConv)}명</b> · 재방 고객 1명당 연 +${retPer.toFixed(1)}회(실측) × 객단가 ${won(aov)} → <b>월 +${man(add)}만원 / 연 +${man(add*12)}만원</b>`]);
+  }
+  if (perCust > 0 && (m.ret_cust_rate||0) < (avg.ret_cust_rate||0)){
+    const need = Math.max(0, Math.round((avg.ret_cust_rate - m.ret_cust_rate)/100 * (m.customers||0)));
+    const rest = Math.max(0, need - zConv);
+    if (rest > 0){
+      const add = rest * perCust / 12;
+      sims.push(['진짜 재방문율(고객 기준)을 지점 평균까지', add,
+        `다시 온 고객 <b>${nf(m.ret_cust)}/${nf(m.customers)}명</b> (${(m.ret_cust_rate||0).toFixed(1)}%) → 평균 ${(avg.ret_cust_rate||0).toFixed(1)}%면 <b>+${nf(need)}명</b><br>이 중 3개월 내 고정 전환 +${nf(zConv)}명을 뺀 <b>+${nf(rest)}명</b>(90일 이후 재방) × 연 +${retPer.toFixed(1)}회 × 객단가 ${won(aov)} → <b>월 +${man(add)}만원 / 연 +${man(add*12)}만원</b>`]);
+    }
   }
   // 점판
   if ((m.goods_share||0) < (avg.goods_share||0)){
@@ -743,7 +778,7 @@ function viewReport(){
     <div class="card pad" style="margin-bottom:14px;background:linear-gradient(135deg,#0b1424,#16243c);color:#fff;border:0">
       <div style="font-size:.85rem;color:#9fb0c9;letter-spacing:.08em;font-weight:700">성장 여력 합계 (월)</div>
       <div style="font-size:2.6rem;font-weight:800;letter-spacing:-.03em;margin:6px 0 2px">+${man(totalAdd)}<span style="font-size:1.2rem">만원</span></div>
-      <div style="font-size:.92rem;color:#b7c5da">연 환산 <b style="color:#fff">+${man(totalAdd*12)}만원</b> · ${perLabel(S.period)} 실적 ${won(m.paid)} 기준</div>
+      <div style="font-size:.92rem;color:#b7c5da">연 환산 <b style="color:#fff">+${man(totalAdd*12)}만원</b> · ${perLabel(S.period)} 디자이너 매출 ${won(m.revenue)} 기준</div>
     </div>`;
   if (totalAdd < 200000){
     h += `<div class="card pad" style="margin-bottom:14px;border-left:5px solid var(--navy)"><b class="h" style="display:block;margin-bottom:6px">이 디자이너는 이미 평균 구간입니다</b><div class="calc">숫자로 당길 여력은 크지 않습니다. 면담에서는 ① 상위 고객 20명의 재방 주기(현재 ${m.gap?m.gap.toFixed(0)+'일':'—'}) ② 정액권 재구매·소개 유도 ③ 후배 디자이너 교육 역할 부여로 <b>매출 유지 + 조직 기여</b>에 초점을 두세요.</div></div>`;
@@ -756,18 +791,18 @@ function viewReport(){
   // 월별 추이
   const mon = d.monthly||{};
   const yms = Object.keys(mon).sort().slice(-7);
-  const maxP = Math.max(...yms.map(y=>mon[y].paid||0),1);
-  h += '<div class="sec"><div class="sec-h"><h2>최근 월별 추이</h2><span class="cap">실매출 · 재방문율 · 객단가</span></div><div class="card pad">';
+  const maxP = Math.max(...yms.map(y=>dRev(mon[y])),1);
+  h += '<div class="sec"><div class="sec-h"><h2>최근 월별 추이</h2><span class="cap">디자이너 매출(시술+점판 · 정액권 사용 포함) · 진짜 재방문율 · 객단가</span></div><div class="card pad">';
   h += '<div class="trend">';
   yms.forEach(y=>{
-    const v=mon[y].paid||0;
+    const v=dRev(mon[y]);
     const partial = y === '2026-12';
     h += `<div class="col"><div class="v num" style="color:${partial?'var(--muted-2)':'var(--ink)'}">${man(v)}</div><div class="bar2" style="height:${Math.max(3,v/maxP*120)}px;${partial?'background:#c9d4e6':''}"></div><div class="lab">${y.slice(2).replace('-','.')}${partial?'*':''}</div></div>`;
   });
-  h += '</div><div class="tiny muted" style="margin-top:6px">* 2026.12은 12/1~12/4 진행 중</div><table style="margin-top:14px"><thead><tr><th class="l">월</th><th>실매출</th><th>접객</th><th>고유고객</th><th>객단가</th><th>재방문율</th><th>점판%</th><th>펌%</th><th>20%할인%</th></tr></thead><tbody>';
+  h += '</div><div class="tiny muted" style="margin-top:6px">* 2026.12은 12/1~12/4 진행 중</div><table style="margin-top:14px"><thead><tr><th class="l">월</th><th>실매출</th><th>접객</th><th>고유고객</th><th>객단가</th><th>진짜 재방문율</th><th>점판%</th><th>펌%</th><th>20%할인%</th></tr></thead><tbody>';
   yms.forEach(y=>{
     const x=mon[y];
-    h += `<tr><td class="l"><b>${y}</b></td><td class="num">${won(x.paid)}</td><td class="num">${nf(x.visits)}</td><td class="num">${nf(x.customers)}</td><td class="num">${nfc(x.aov)}</td><td class="num">${(x.ret_rate||0).toFixed(1)}%</td><td class="num">${(x.goods_share||0).toFixed(1)}%</td><td class="num">${(x.high_share||0).toFixed(1)}%</td><td class="num">${(x.d20_share||0).toFixed(1)}%</td></tr>`;
+    h += `<tr><td class="l"><b>${y}</b></td><td class="num">${won(dRev(x))}</td><td class="num">${nf(x.visits)}</td><td class="num">${nf(x.customers)}</td><td class="num">${nfc(x.aov)}</td><td class="num">${(x.ret_cust_rate||0).toFixed(1)}%</td><td class="num">${(x.goods_share||0).toFixed(1)}%</td><td class="num">${(x.high_share||0).toFixed(1)}%</td><td class="num">${(x.d20_share||0).toFixed(1)}%</td></tr>`;
   });
   h += '</tbody></table></div></div>';
 
@@ -777,17 +812,17 @@ function viewReport(){
     <h3>${d.name} · 1:1 성장 면담 요약</h3>
     <div class="meta">${bname} · ${perLabel(S.period)} (${rangeText(S.period)}) · ATLANC 디자이너 성장 OS</div>
     <div class="pc-grid">
-      <div class="pc-item"><div class="k">실매출</div><div class="v">${won(m.paid)}</div></div>
+      <div class="pc-item"><div class="k">디자이너 매출 (정액권 사용 포함)</div><div class="v">${won(m.revenue)}</div></div>
       <div class="pc-item"><div class="k">객단가 (지점 평균 ${won(avg.aov)})</div><div class="v">${won(m.aov)}</div></div>
-      <div class="pc-item"><div class="k">실제 재방문율 (평균 ${(avg.ret_rate||0).toFixed(1)}%)</div><div class="v">${(m.ret_rate||0).toFixed(1)}%</div></div>
-      <div class="pc-item"><div class="k">고유 고객 / 접객</div><div class="v">${nf(m.customers)} / ${nf(m.visits)}</div></div>
+      <div class="pc-item"><div class="k">진짜 재방문율 (평균 ${(avg.ret_cust_rate||0).toFixed(1)}%)</div><div class="v">${(m.ret_cust_rate||0).toFixed(1)}%</div><div class="tiny muted">2회 이상 재방문 ${nf(m.ret_cust)}/${nf(m.customers)}명 · 단골 방문 비중 ${(m.ret_rate||0).toFixed(1)}%</div></div>
+      <div class="pc-item"><div class="k">고유 고객 / 접객</div><div class="v">${nf(m.customers)} / ${nf(m.visits)}</div><div class="tiny muted">재방 주기 ${m.gap?m.gap.toFixed(0)+'일':'—'} (평균 ${avg.gap?avg.gap.toFixed(0)+'일':'—'})</div></div>
+      <div class="pc-item"><div class="k">3개월(90일) 고정 전환 (평균 ${a9.eligible?a9.rate.toFixed(1)+'%':'—'})</div><div class="v">${c9.eligible?c9.rate.toFixed(1)+'%':'—'}</div><div class="tiny muted">3개월 내 고정 ${nf(c9.returned)}/${nf(c9.eligible)}명</div></div>
       <div class="pc-item"><div class="k">점판 비중 (평균 ${(avg.goods_share||0).toFixed(1)}%)</div><div class="v">${(m.goods_share||0).toFixed(1)}%</div></div>
-      <div class="pc-item"><div class="k">60일 재방 전환 / 재방 주기</div><div class="v">${m.conv60&&m.conv60.eligible?m.conv60.rate.toFixed(0)+'%':'—'} / ${m.gap?m.gap.toFixed(0)+'일':'—'}</div></div>
     </div>
     <div style="font-weight:800;margin-top:6px">이번 면담의 성장 포인트</div>
     <ol class="pc-list">
       ${sims.slice(0,3).map(s=>`<li><b>${s[0]}</b> — ${s[1]>0?'월 +'+man(s[1])+'만원 예상':'유지·강화'}</li>`).join('')}
-      ${sims.length<3?`<li><b>유지·강화</b> — ${m.d20_share===0?'20% 할인 0%':('20% 할인 '+m.d20_share.toFixed(1)+'%')} · 실제 재방문율 ${(m.ret_rate||0).toFixed(1)}% (평균 ${(avg.ret_rate||0).toFixed(1)}%) · 펌 비중 ${(m.high_share||0).toFixed(1)}%를 다음 분기에도 지키기</li>`:''}
+      ${sims.length<3?`<li><b>유지·강화</b> — ${m.d20_share===0?'20% 할인 0%':('20% 할인 '+m.d20_share.toFixed(1)+'%')} · 진짜 재방문율 ${(m.ret_cust_rate||0).toFixed(1)}% (평균 ${(avg.ret_cust_rate||0).toFixed(1)}%) · 3개월 고정 ${c9.eligible?c9.rate.toFixed(1)+'%':'—'} · 펌 비중 ${(m.high_share||0).toFixed(1)}%를 다음 분기에도 지키기</li>`:''}
     </ol>
     <div class="pc-foot"><span>합계 성장 여력 월 +${man(totalAdd)}만원 / 연 +${man(totalAdd*12)}만원</span><span>확인자: ____________  디자이너: ${d.name} ____________</span></div>
   </div></div>`;
@@ -813,11 +848,13 @@ function viewGuide(){
   </ul>
   <h3>2. 지표 정의</h3>
   <ul>
-    <li><b>실매출</b> = 현금+카드+통장+Pay+기타+외상 (실제 수납). 정액권 판매액은 별도 표기.</li>
+    <li><b>지점 매출</b> = 현금+카드+통장+Pay+기타+외상 (수납 기준, <b>정액권 판매 포함</b>). 지점 대시보드·지점 비교표·월별 지점 매출이 이 기준입니다.</li>
+    <li><b>디자이너 매출</b> = 시술+점판 총매출 (정액권 사용분 포함, 정액권 신규 판매 제외). 디자이너 성장 비교표·1:1 면담 리포트·시뮬레이션·디자이너 월별 추이가 이 기준입니다.</li>
     <li><b>시술 매출</b> = 시술 결제액(정액권 사용분 포함, 발생 기준). 점판은 제품 판매.</li>
     <li><b>객단가</b> = 방문 1회(같은 날짜·시간·고객)의 시술+점판 결제액.</li>
-    <li><b>실제 재방문율</b> = 같은 지점에서 그 고객의 <b>첫 방문 이후 다시 온 방문</b> ÷ 전체 방문. POS ‘방문구분’(신규/재방/대체)이 아니라 고객명·방문일자 이력으로 재계산.</li>
-    <li><b>60일/90일 재방 전환</b> = 첫 방문 후 60·90일 내 재방문 고객 ÷ (첫 방문 후 60·90일이 지난 고객).</li>
+    <li><b>진짜 재방문율(고객 기준)</b> = <b>2회 이상 재방문한 고유 고객 ÷ 전체 고유 고객</b>. 고객 1명이 여러 번 오면 부풀려지는 방문 횟수 기준과 달리, 실제로 단골이 된 고객의 비중을 보여 줍니다. 지점·디자이너·면담 리포트의 <b>메인 재방 지표</b>입니다.</li>
+    <li><b>단골 방문 비중</b>(보조) = 같은 지점에서 그 고객의 첫 방문 이후 다시 온 방문 ÷ 전체 방문. 방문 횟수 기준이라 메인 지표로 쓰지 않고 툴툭·보조 라벨로만 작게 표기합니다(예: 영재 70.4% — 고객 기준 36.9%).</li>
+    <li><b>3개월(90일) 고정 전환율</b> = 첫 방문 후 90일 안에 다시 온 고객 ÷ (첫 방문 후 90일이 지난 고객). 신규 손님이 3개월 안에 고정으로 잡히는 비율이며, 옆에 실제 인원(고정/대상 명)을 같이 씁니다. POS ‘방문구분’(신규/재방/대체)이 아니라 고객명·방문일자 이력으로 재계산.</li>
     <li><b>점판 비중</b> = 점판 결제액 ÷ (시술+점판). <b>고단가 시술 비중</b> = 펌·다운펌·부분펌 매출 ÷ 시술 매출.</li>
     <li><b>20% 할인 비중</b> = 할인율 20% 시술 건 ÷ 전체 시술 건. 할인액은 판매가−결제액.</li>
   </ul>
@@ -825,7 +862,7 @@ function viewGuide(){
   <ul>
     <li>고객 식별은 이름+성별 기준입니다. 동명이인·표기 차이로 실제 고유 고객과 ±2~3% 차이가 날 수 있습니다.</li>
     <li>‘이번 달’은 12/1~12/4(진행 중)라 다른 기간과 직접 비교하지 마세요.</li>
-    <li>시뮬레이션은 현재 객단가·방문 구조가 유지된다는 가정의 추정치입니다.</li>
+    <li>시뮬레이션은 현재 객단가·방문 구조가 유지된다는 가정의 추정치입니다. 재방 시뮬은 신규 고정 고객 1명이 재방 고객 1명당 추가 방문(실측)만큼 더 온다고 보고, 3개월 내 전환과 90일 이후 재방을 나누어 중복 계산하지 않았습니다.</li>
     <li>고객 개인정보(이름·전화번호)는 이 페이지에 담지 않았습니다. 집계값만 사용합니다.</li>
   </ul></div>`;
 }
