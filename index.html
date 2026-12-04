@@ -606,8 +606,9 @@ function designerTable(list, full){
   });
   sorted.forEach(d=>{
     const m=d.totals[S.period];
-    if(!m || m.visits < 5) return;
-    const tags = tagsOf(d, avg);
+    if(!m || m.visits < 20) return;
+    const bAvg = (S.branch==='all' && d.branch) ? DATA.branches[d.branch].totals[S.period] : avg;
+    const tags = tagsOf(d, bAvg);
     const tr = trendOf(d);
     h += `<tr class="dz ${S.designer===dkey(d)?'sel':''}" data-d="${dkey(d)}">
       <td class="l"><div class="name-cell"><span class="avatar">${d.name.slice(0,1)}</span><span>${d.name}${d.branchName?` <span class="tiny muted">${d.branchName}</span>`:''}</span></div></td>
