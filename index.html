@@ -293,7 +293,8 @@ const PIDS = ['all','m3','m1','prev'];
 const won = n => {
   n = Math.round(n||0);
   if (Math.abs(n) >= 100000000) return (n/100000000).toFixed(2).replace(/\.00$/,'') + '억';
-  return Math.round(n/10000).toLocaleString('ko-KR') + '만';
+  if (Math.abs(n) >= 1000000) return Math.round(n/10000).toLocaleString('ko-KR') + '만';
+  return n.toLocaleString('ko-KR') + '원';
 };
 const wonFull = n => Math.round(n||0).toLocaleString('ko-KR') + '원';
 const nf = n => Math.round(n||0).toLocaleString('ko-KR');
@@ -493,7 +494,7 @@ function viewDash(){
   h += kpi('점판(제품) 비중', (c.goods_share||0).toFixed(1) + '<small>%</small>', `모이르 ${won(c.myre)} (점판의 ${(c.myre_share||0).toFixed(0)}%)`, (c.goods_share||0) < 3 ? 'var(--amber)' : 'var(--ink)');
   h += kpi('고단가 시술 비중', (c.high_share||0).toFixed(1) + '<small>%</small>', `펌·다운펌 매출 ${won(c.high_rev)}`);
   h += kpi('20% 할인 비중', (c.d20_share||0).toFixed(1) + '<small>%</small>', `${nf(c.d20_cnt)}건 · 할인 ${won(c.d20_disc)}`, (c.d20_share||0) > 15 ? 'var(--red)' : 'var(--ink)');
-  h += kpi('정액권', won(c.coupon), `사용 ${won(c.prep)} · 판매-사용 ${wonDelta(c.coupon-c.prep)}`);
+  h += kpi('정액권 판매', won(c.coupon), `사용 ${won(c.prep)} · 순증 ${wonDelta(c.coupon-c.prep)}`, (c.coupon-c.prep) < 0 ? 'var(--amber)' : 'var(--ink)');
   h += '</div>';
 
   // 지점 비교
