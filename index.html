@@ -134,10 +134,11 @@ tr.dz.sel td{background:#eef4ff}
 /* 1:1 리포트 */
 .report{display:grid;grid-template-columns:1.25fr .95fr;gap:18px;align-items:start}
 .pos-card{padding:22px 24px}
-.pos-row{display:grid;grid-template-columns:130px 1fr 92px;gap:14px;align-items:center;padding:13px 0;border-bottom:1px dashed var(--line-2)}
+.pos-row{display:grid;grid-template-columns:150px 1fr 138px;gap:14px;align-items:center;padding:13px 0;border-bottom:1px dashed var(--line-2)}
 .pos-row:last-child{border-bottom:0}
 .pos-row .lab{font-size:.92rem;font-weight:800;color:var(--ink-2)}
-.pos-row .val{text-align:right;font-weight:800;font-size:1.02rem}
+.pos-row .val{text-align:right;font-weight:800;font-size:1.02rem;line-height:1.3}
+.pos-row .val .tiny{font-size:.72rem;line-height:1.35;font-weight:600}
 .pos-track{position:relative;height:14px;background:#eef2f7;border-radius:8px}
 .pos-track .fill{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:var(--blue)}
 .pos-track .avg{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--navy);border-radius:2px}
@@ -680,9 +681,9 @@ function viewReport(){
   const c9 = conv90Of(m), a9 = conv90Of(avg);
 
   const rows = [
-    ['진짜 재방문율 (고객 기준)', m.ret_cust_rate, avg.ret_cust_rate, '%', true, `2회 이상 재방문 ${nf(m.ret_cust)}/${nf(m.customers)}명 · 단골 방문 비중 ${(m.ret_rate||0).toFixed(1)}%`],
+    ['진짜 재방문율', m.ret_cust_rate, avg.ret_cust_rate, '%', true, `${nf(m.ret_cust)}/${nf(m.customers)}명 · 단골 방문 ${(m.ret_rate||0).toFixed(1)}%`],
   ];
-  if (c9.eligible && a9.eligible) rows.push(['3개월(90일) 고정 전환율', c9.rate, a9.rate, '%', true, `3개월 내 고정 ${nf(c9.returned)}/${nf(c9.eligible)}명`]);
+  if (c9.eligible && a9.eligible) rows.push(['3개월 고정 전환율', c9.rate, a9.rate, '%', true, `${nf(c9.returned)}/${nf(c9.eligible)}명`]);
   rows.push(
     ['객단가', m.aov, avg.aov, 'won', true],
     ['점판(제품) 비중', m.goods_share, avg.goods_share, '%', true],
@@ -699,7 +700,7 @@ function viewReport(){
   h += '<div class="report">';
   // 좌: 포지션
   h += `<div class="card pos-card"><h2 style="font-size:1.15rem;margin:0 0 4px">지점 평균 대비 포지션</h2>
-    <div class="muted" style="font-size:.88rem;margin-bottom:6px">${bname} 전체 평균 = 검은 기준선</div>`;
+    <div class="muted" style="font-size:.88rem;margin-bottom:6px">${bname} 전체 평균 = 검은 기준선 · 재방은 고객 기준</div>`;
   rows.forEach(([lab, v, a, unit, higherBetter, sub])=>{
     const max = Math.max(v, a) * 1.35 || 1;
     const near = unit==='won' ? (Math.abs(v-a) <= Math.max(1000, a*0.03)) : (Math.abs(v-a) < 0.5);
