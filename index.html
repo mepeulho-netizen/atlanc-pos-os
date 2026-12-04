@@ -623,7 +623,8 @@ function designerTable(list, full){
   });
   sorted.forEach(d=>{
     const m=d.totals[S.period];
-    if(!m || m.visits < 20) return;
+    const minV = S.period === 'm1' ? 1 : (S.period === 'prev' ? 5 : 20);
+    if(!m || m.visits < minV) return;
     const bAvg = (S.branch==='all' && d.branch) ? DATA.branches[d.branch].totals[S.period] : avg;
     const tags = tagsOf(d, bAvg);
     const tr = trendOf(d);
