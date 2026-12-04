@@ -112,7 +112,7 @@ button{cursor:pointer}
 
 table{width:100%;border-collapse:collapse}
 th,td{text-align:right;padding:13px 12px;border-bottom:1px solid var(--line-2);white-space:nowrap}
-th{font-size:.8rem;letter-spacing:.02em;color:var(--muted);font-weight:800;background:#fafbfd;border-bottom:1px solid var(--line);position:sticky;top:112px;z-index:5;cursor:pointer;user-select:none}
+th{font-size:.8rem;letter-spacing:.02em;color:var(--muted);font-weight:800;background:#fafbfd;border-bottom:1px solid var(--line);cursor:pointer;user-select:none}
 th.l,td.l{text-align:left}
 th:hover{color:var(--ink)}
 td{font-size:.97rem}
@@ -548,7 +548,7 @@ function sortVal(d){
 function autoInsights(){
   const out=[];
   const c=cur();
-  const ds = designers().filter(d=>d.totals[S.period] && d.totals[S.period].visits>=20);
+  const ds = designers().filter(d=>{const m=d.totals[S.period]; return m && m.visits>=50 && m.customers>=25;});
   if (!ds.length) return out;
   // 1. 점판
   const lowGoods = ds.slice().sort((a,b)=>(a.totals[S.period].goods_share||0)-(b.totals[S.period].goods_share||0))[0];
