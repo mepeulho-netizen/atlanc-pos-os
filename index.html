@@ -125,9 +125,14 @@ tr.dz{cursor:pointer}
 tr.dz:hover td{background:#f7f9fd}
 tr.dz.sel td{background:#eef4ff}
 td.hl,th.hl{background:#f4f8ff}
-table.dz-table th,table.dz-table td{padding:11px 8px}
+table.dz-table th,table.dz-table td{padding:11px 7px}
 table.dz-table td{font-size:.93rem}
 table.dz-table th{font-size:.78rem}
+/* 디자이너 표는 열이 많아 가로 스크롤됨 — 이름 열은 왼쪽에 고정 */
+table.dz-table th:first-child,table.dz-table td:first-child{position:sticky;left:0;z-index:2;background:#fff;box-shadow:1px 0 0 var(--line-2)}
+table.dz-table th:first-child{background:#fafbfd;z-index:3}
+tr.dz:hover td:first-child{background:#f7f9fd}
+tr.dz.sel td:first-child{background:#eef4ff}
 tr.dz:hover td.hl{background:#eef4ff}
 tr.dz.sel td.hl{background:#e6efff}
 .core{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
