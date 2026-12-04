@@ -624,7 +624,10 @@ function autoInsights(){
   const lowRet = pool.slice().sort((a,b)=>(a.m.ret_cust_rate||0)-(b.m.ret_cust_rate||0))[0];
   const lc9 = convBest(lowRet.m), la9 = convBest(lowRet.avg);
   const lz = (lc9 && la9 && la9.rate > lc9.rate) ? Math.round((la9.rate - lc9.rate)/100 * lc9.e) : 0;
-  out.push({color:'#d92d20', html:`<b>고정고객 재방문율</b>(기간 고유고객 중 기존 고객 비중)이 가장 낮은 디자이너는 <b>${lowRet.d.name}</b> ${bname(lowRet)} (${(lowRet.m.ret_cust_rate||0).toFixed(1)}%, 지점 평균 ${(lowRet.avg.ret_cust_rate||0).toFixed(1)}%). 이 기간 신규 <b>${nf(lowRet.m.new_cust)}명</b> · 신규→고정 전환율 <b>${lc9?lc9.rate.toFixed(1)+'%':'—'}</b>(${lc9?nf(lc9.r)+'/'+nf(lc9.e)+'명 · '+convKindText(lc9):'대상 없음'}, 지점 평균 ${la9?la9.rate.toFixed(1)+'%':'—'})라서, 지점 평균까지 오르면 고정 고객 <b>+${lz}명</b>이 늘어납니다.`});
+  const needRet = Math.max(0, Math.round(((lowRet.avg.ret_cust_rate||0) - (lowRet.m.ret_cust_rate||0))/100 * (lowRet.m.customers||0)));
+  const tail = (needRet>0 ? ` 평균까지 올리면 기존 고객이 <b>+${nf(needRet)}명</b> 더 잡힙니다.` : '') +
+               (lz>0 ? ` 신규→고정이 평균까지 오르면 고정 고객 <b>+${nf(lz)}명</b>이 더 늘어납니다.` : '');
+  out.push({color:'#d92d20', html:`<b>고정고객 재방문율</b>(기간 고유고객 중 기존 고객 비중)이 가장 낮은 디자이너는 <b>${lowRet.d.name}</b> ${bname(lowRet)} (${(lowRet.m.ret_cust_rate||0).toFixed(1)}%, 지점 평균 ${(lowRet.avg.ret_cust_rate||0).toFixed(1)}%). 이 기간 신규 <b>${nf(lowRet.m.new_cust)}명</b> · 신규→고정 전환율 <b>${lc9?lc9.rate.toFixed(1)+'%':'—'}</b>(${lc9?nf(lc9.r)+'/'+nf(lc9.e)+'명 · '+convKindText(lc9):'대상 없음'}, 지점 평균 ${la9?la9.rate.toFixed(1)+'%':'—'}).${tail||' 유지가 과제입니다.'}`});
   // 2-b. 이탈
   const chPool = pool.filter(x=>x.m.churn_eligible && x.avg.churn_eligible && daysSince(x.d) <= 60);
   if (chPool.length){
