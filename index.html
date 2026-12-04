@@ -736,7 +736,7 @@ function viewReport(){
     if (rest > 0){
       const add = rest * perCust / 12;
       sims.push(['진짜 재방문율(고객 기준)을 지점 평균까지', add,
-        `다시 온 고객 <b>${nf(m.ret_cust)}/${nf(m.customers)}명</b> (${(m.ret_cust_rate||0).toFixed(1)}%) → 평균 ${(avg.ret_cust_rate||0).toFixed(1)}%면 <b>+${nf(need)}명</b><br>이 중 3개월 내 고정 전환 +${nf(zConv)}명을 뺀 <b>+${nf(rest)}명</b>(90일 이후 재방) × 연 +${retPer.toFixed(1)}회 × 객단가 ${won(aov)} → <b>월 +${man(add)}만원 / 연 +${man(add*12)}만원</b>`]);
+        `다시 온 고객 <b>${nf(m.ret_cust)}/${nf(m.customers)}명</b> (${(m.ret_cust_rate||0).toFixed(1)}%) → 평균 ${(avg.ret_cust_rate||0).toFixed(1)}%면 <b>+${nf(need)}명</b>이 더 필요<br>이 중 3개월 내 고정 전환 +${nf(zConv)}명을 뺀 <b>+${nf(rest)}명</b>(90일 이후 재방) × 연 +${retPer.toFixed(1)}회 × 객단가 ${won(aov)} → <b>월 +${man(add)}만원 / 연 +${man(add*12)}만원</b>`]);
     }
   }
   // 점판
@@ -799,7 +799,7 @@ function viewReport(){
     const partial = y === '2026-12';
     h += `<div class="col"><div class="v num" style="color:${partial?'var(--muted-2)':'var(--ink)'}">${man(v)}</div><div class="bar2" style="height:${Math.max(3,v/maxP*120)}px;${partial?'background:#c9d4e6':''}"></div><div class="lab">${y.slice(2).replace('-','.')}${partial?'*':''}</div></div>`;
   });
-  h += '</div><div class="tiny muted" style="margin-top:6px">* 2026.12은 12/1~12/4 진행 중</div><table style="margin-top:14px"><thead><tr><th class="l">월</th><th>실매출</th><th>접객</th><th>고유고객</th><th>객단가</th><th>진짜 재방문율</th><th>점판%</th><th>펌%</th><th>20%할인%</th></tr></thead><tbody>';
+  h += '</div><div class="tiny muted" style="margin-top:6px">* 2026.12은 12/1~12/4 진행 중</div><table style="margin-top:14px"><thead><tr><th class="l">월</th><th>디자이너 매출</th><th>접객</th><th>고유고객</th><th>객단가</th><th>진짜 재방문율</th><th>점판%</th><th>펌%</th><th>20%할인%</th></tr></thead><tbody>';
   yms.forEach(y=>{
     const x=mon[y];
     h += `<tr><td class="l"><b>${y}</b></td><td class="num">${won(dRev(x))}</td><td class="num">${nf(x.visits)}</td><td class="num">${nf(x.customers)}</td><td class="num">${nfc(x.aov)}</td><td class="num">${(x.ret_cust_rate||0).toFixed(1)}%</td><td class="num">${(x.goods_share||0).toFixed(1)}%</td><td class="num">${(x.high_share||0).toFixed(1)}%</td><td class="num">${(x.d20_share||0).toFixed(1)}%</td></tr>`;
