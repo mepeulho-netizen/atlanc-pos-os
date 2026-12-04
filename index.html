@@ -776,7 +776,7 @@ function viewReport(){
       <div><div class="pos-track"><div class="fill" style="width:${Math.min(100, v/max*100)}%;background:${color}"></div>
       <div class="avg" style="left:${Math.min(98, a/max*100)}%"></div></div>
       <div class="pos-legend"><span><i style="background:${color}"></i>${d.name}</span><span><i style="background:var(--navy);width:4px"></i>지점 평균 ${as}</span></div></div>
-      <div class="val" style="color:${color}">${vs}<div class="tiny muted" style="font-weight:600">${near ? '평균과 거의 같음' : (higherBetter? (v>=a?'평균 +': '평균 −') : (v<=a?'평균 −':'평균 +')) + (unit==='won'? man(Math.abs(v-a))+'만' : Math.abs(v-a).toFixed(1)+'%p')}</div>${sub?`<div class="tiny" style="color:var(--muted-2);font-weight:600">${sub}</div>`:''}</div></div>`;
+      <div class="val" style="color:${color}">${vs}<div class="tiny muted" style="font-weight:600">${near ? '평균과 거의 같음' : (higherBetter? (v>=a?'평균 +': '평균 −') : (v<=a?'평균 −':'평균 +')) + (unit==='won'? (Math.abs(v-a)>=10000 ? man(Math.abs(v-a))+'만' : nf(Math.abs(v-a))+'원') : Math.abs(v-a).toFixed(1)+'%p')}</div>${sub?`<div class="tiny" style="color:var(--muted-2);font-weight:600">${sub}</div>`:''}</div></div>`;
   });
   h += `<div style="margin-top:16px" class="note">디자이너 실적 <b>${won(m.revenue)}</b> (시술 ${won(m.svc)} + 점판 ${won(m.goods)} · 정액권 사용 포함) · 지점 매출 비중 ${(d.share_of_branch||0).toFixed(1)}% · 접객 ${nf(m.visits)}회 · 고유 고객 ${nf(m.customers)}명 · 재방 주기 <b>${m.gap?m.gap.toFixed(0)+'일':'—'}</b> (평균 ${avg.gap?avg.gap.toFixed(0)+'일':'—'})${tr!=null?` · 최근 3개월 성장 ${deltaChip(tr)}`:''}</div>`;
   h += '</div>';
