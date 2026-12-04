@@ -688,7 +688,7 @@ function designerTable(list, full){
       <td class="num">${nf(m.visits)}</td>
       <td class="num">${nf(m.customers)}</td>
       <td class="num hl"><b>${nf(m.new_cust)}</b> <span class="tiny muted">${(m.new_cust_rate||0).toFixed(0)}%</span></td>
-      <td class="num hl">${m.churn_eligible?`<b>${nf(m.churn_cnt)}</b> <span class="tiny muted">${(m.churn_rate||0).toFixed(0)}%</span>${(S.period==='m1'||S.period==='prev')?`<div class="tiny muted" style="font-weight:600">이 기간 마지막 ${nf(m.last_in_period)}명</div>`:''}${activeTag(d)}`:`<span class="muted" title="90일 미경과">—</span>`}</td>
+      <td class="num hl">${m.churn_eligible?`<b>${nf(m.churn_cnt)}</b> <span class="tiny muted">${(m.churn_rate||0).toFixed(0)}%</span>${(S.period==='m1'||S.period==='prev')?`<div class="tiny muted" style="font-weight:600">12/04 기준 · 이 기간 마지막 ${nf(m.last_in_period)}명</div>`:'<div class="tiny muted" style="font-weight:600">12/04 기준</div>'}${activeTag(d)}`:`<span class="muted" title="90일 미경과">—</span>`}</td>
       <td class="num hl" title="단골 방문 비중 ${(m.ret_rate||0).toFixed(1)}% (재방 방문 ÷ 전체 방문)"><b>${m.visits? (m.ret_cust_rate||0).toFixed(1):'—'}%</b> <span class="tiny muted">${nf(m.ret_cust)}/${nf(m.customers)}</span></td>
       <td class="num">${(()=>{const cb=convBest(m);return cb?cb.rate.toFixed(1)+'%<div class="tiny muted" style="font-weight:600">'+nf(cb.r)+'/'+nf(cb.e)+' · '+(cb.kind==='period'?'이 기간':'최근')+'</div>':'<span class="muted">—</span>';})()}</td>
       <td class="num">${nfc(m.aov)}</td>
