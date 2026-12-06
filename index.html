@@ -1470,10 +1470,10 @@ function viewReport(){
   h += '<div class="trend">';
   cks.forEach((y,ix)=>{
     const v=dRev(ch[y]);
-    const partial = ix === cks.length-1 && ch[y].to === ANCH;
+    const partial = ix === cks.length-1 && ch[y].to === ANCH && addMonths(monthStart(ANCH), 1) - 1 !== ANCH;
     h += `<div class="col"><div class="v num" style="color:${partial?'var(--muted-2)':'var(--ink)'}">${man(v)}</div><div class="bar2" style="height:${Math.max(3,v/maxP*120)}px;${partial?'background:#c9d4e6':''}"></div><div class="lab">${ch[y].lab || y.slice(2).replace('-','.')}${partial?'*':''}</div></div>`;
   });
-  h += `</div><div class="tiny muted" style="margin-top:6px">* 마지막 구간은 ${numDay(ch[cks[cks.length-1]].from||ANCH)}~${numDay(ch[cks[cks.length-1]].to||ANCH)} 진행 중</div><table style="margin-top:14px"><thead><tr><th class="l">구간</th><th>디자이너 매출</th><th>접객</th><th>고유고객</th><th class="hl">신규고객</th><th>객단가</th><th class="hl">고정고객 재방문율</th><th>점판%</th><th>펌%</th><th>20%할인%</th></tr></thead><tbody>`;
+  h += `</div><div class="tiny muted" style="margin-top:6px">${cks.some((y,ix)=>ix===cks.length-1&&ch[y].to===ANCH&&addMonths(monthStart(ANCH),1)-1!==ANCH) ? '* 마지막 구간은 ' + numDay(ch[cks[cks.length-1]].from||ANCH) + '~' + numDay(ch[cks[cks.length-1]].to||ANCH) + ' 진행 중' : ''}</div><table style="margin-top:14px"><thead><tr><th class="l">구간</th><th>디자이너 매출</th><th>접객</th><th>고유고객</th><th class="hl">신규고객</th><th>객단가</th><th class="hl">고정고객 재방문율</th><th>점판%</th><th>펌%</th><th>20%할인%</th></tr></thead><tbody>`;
   yms.forEach(y=>{
     const x=mon[y];
     h += `<tr><td class="l"><b>${x.lab || y}</b></td><td class="num">${won(dRev(x))}</td><td class="num">${nf(x.visits)}</td><td class="num">${nf(x.customers)}</td><td class="num hl"><b>${nf(x.new_cust)}</b> <span class="tiny muted">${(x.new_cust_rate||0).toFixed(0)}%</span></td><td class="num">${nfc(x.aov)}</td><td class="num hl">${(x.ret_cust_rate||0).toFixed(1)}%</td><td class="num">${(x.goods_share||0).toFixed(1)}%</td><td class="num">${(x.high_share||0).toFixed(1)}%</td><td class="num">${(x.d20_share||0).toFixed(1)}%</td></tr>`;
