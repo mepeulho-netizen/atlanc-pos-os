@@ -1283,7 +1283,7 @@ function designerTable(list, full){
       <td class="num">${nf(m.visits)}</td>
       <td class="num">${nf(m.customers)}</td>
       <td class="num hl"><b>${nf(m.new_cust)}</b> <span class="tiny muted">${(m.new_cust_rate||0).toFixed(0)}%</span></td>
-      <td class="num hl">${m.churn_eligible?`<b>${nf(m.churn_cnt)}</b> <span class="tiny muted">${(m.churn_rate||0).toFixed(0)}%</span>${shortWin()?`<div class="tiny muted" style="font-weight:600">${ANCHOR_MD} 기준 · 마지막 ${nf(m.last_in_period)}명</div>`:'<div class="tiny muted" style="font-weight:600">${ANCHOR_MD} 기준</div>'}${activeTag(d)}`:`<span class="muted" title="90일 미경과">—</span>`}</td>
+      <td class="num hl">${m.churn_eligible?`<b>${nf(m.churn_cnt)}</b> <span class="tiny muted">${(m.churn_rate||0).toFixed(0)}%</span>${shortWin()?`<div class="tiny muted" style="font-weight:600">${ANCHOR_MD} 기준 · 마지막 ${nf(m.last_in_period)}명</div>`:`<div class="tiny muted" style="font-weight:600">${ANCHOR_MD} 기준</div>`}${activeTag(d)}`:`<span class="muted" title="90일 미경과">—</span>`}</td>
       <td class="num hl">${v3SettledCell(m.v3)}<div class="tiny muted" style="font-weight:600">${m.v3&&m.v3.base?`모수 ${nf(m.v3.base)}명 중`:'판정 전'}</div></td>
       <td class="num hl">${v3ChurnCell(m.v3)}<div class="tiny muted" style="font-weight:600">${m.v3&&m.v3.mature3?`3회 도달 ${nf(m.v3.mature3)}명 중`:'판정 전'}</div></td>
       <td class="num hl" title="단골 방문 비중 ${(m.ret_rate||0).toFixed(1)}% (재방 방문 ÷ 전체 방문)"><b>${m.visits? (m.ret_cust_rate||0).toFixed(1):'—'}%</b> <span class="tiny muted">${nf(m.ret_cust)}/${nf(m.customers)}</span></td>
